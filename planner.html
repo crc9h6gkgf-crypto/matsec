@@ -195,7 +195,7 @@ function render(){
   $('#app').innerHTML = `
   <div class="top">
     <div><h2>${greet()}, ${NAME} 💗</h2><div class="date">${fmt(t)} · ${quote}</div></div>
-    <div class="acts"><button class="btn" data-a="say">🔊 Read my day</button><a class="btn" href="index.html" style="text-decoration:none">Command Centre →</a></div>
+    <div class="acts"><button class="btn" data-a="say">🔊 Read my day</button><button class="btn" data-a="voices">🎙️ Voice</button><a class="btn" href="index.html" style="text-decoration:none">Command Centre →</a></div>
   </div>
   <div class="grid">
     <div class="card stat s3"><span class="em">⏳</span><div class="big">${Math.max(left,0)}</div><div class="lab">${left === 1 ? 'day' : 'days'} to mocks · ${fmt(mocks(S), {day:'numeric', month:'short'})}</div></div>
@@ -263,17 +263,40 @@ function speak(){
   else if (!open.length) s += `You finished all ${n} sessions today. Amazing work.`;
   else { s += done ? `You have done ${done} of ${n} sessions. ` : `Today you have ${open.length} ${open.length === 1 ? 'session' : 'sessions'}. `; s += open.map(x => `At ${x.start}, ${sname(x.subject)}: ${x.title}.`).join(' '); s += " Let's go!"; }
   speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(s); u.lang = 'en-GB'; u.rate = 0.95;
-  const vs = speechSynthesis.getVoices(); const v = vs.find(v => /en-GB/.test(v.lang) && /Serena|Kate|Stephanie|Martha|female/i.test(v.name)) || vs.find(v => /en-GB/.test(v.lang)); if (v) u.voice = v;
+  const u = new SpeechSynthesisUtterance(s); u.lang = 'en-GB';
+  const v = pickVoice(); if (v) { u.voice = v; u.lang = v.lang; }
+  const P = loadP(); u.rate = P.rate || 1; u.pitch = P.pitch || 1.1;
   speechSynthesis.speak(u);
 }
+
+const FEMALE = /Samantha|Serena|Kate|Stephanie|Martha|Karen|Moira|Tessa|Fiona|Victoria|Allison|Ava|Susan|Zoe|Nicky|Catherine|Shelley|Sandy|Flo|Grandma|Kathy|Female|Siri/i;
+function englishVoices(){ return (window.speechSynthesis ? speechSynthesis.getVoices() : []).filter(v => /^en/i.test(v.lang)); }
+function pickVoice(){
+  const vs = englishVoices(), P = loadP();
+  return vs.find(v => v.name === P.voice) || vs.find(v => /Premium|Enhanced/i.test(v.name) && FEMALE.test(v.name)) || vs.find(v => /en-GB/.test(v.lang) && FEMALE.test(v.name)) || vs.find(v => FEMALE.test(v.name)) || vs[0];
+}
+function sayLine(s){ if (!window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(s), v = pickVoice(), P = loadP(); if (v) { u.voice = v; u.lang = v.lang; } u.rate = P.rate || 1; u.pitch = P.pitch || 1.1; speechSynthesis.speak(u); }
+function voicePanel(){
+  let p = $('#vp'); if (!p) { p = document.createElement('div'); p.id = 'vp'; document.body.appendChild(p); }
+  const vs = englishVoices().sort((a, b) => (FEMALE.test(b.name) - FEMALE.test(a.name)) || a.name.localeCompare(b.name)), cur = pickVoice(), P = loadP();
+  p.style.cssText = 'position:fixed;inset:0;z-index:70;display:flex;overflow:auto;padding:24px;background:rgba(60,8,38,.45);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)';
+  p.innerHTML = `<div class="card" style="margin:auto;width:min(560px,100%);background:rgba(255,255,255,.16)">
+    <h3><span class="ic">🎙️</span>Choose my voice<button class="btn" style="margin-left:auto;padding:8px 16px" data-a="vclose">Done</button></h3>
+    <p class="mute" style="margin:0 0 12px;font-size:14px">Tap a voice to hear it. Girls' voices are at the top. For nicer voices, download “Enhanced” or “Premium” ones in Settings → Accessibility → Spoken Content → Voices → English, then come back here.</p>
+    <div class="seg" style="flex-wrap:wrap">Speed: ${[0.85, 1, 1.1].map(v => `<button class="${(P.rate || 1) === v ? 'on' : ''}" data-a="vset" data-k="rate" data-v="${v}">${v === 0.85 ? 'Slow' : v === 1 ? 'Normal' : 'Fast'}</button>`).join('')}</div>
+    <div class="seg" style="flex-wrap:wrap;margin-bottom:12px">Pitch: ${[1, 1.1, 1.25].map(v => `<button class="${(P.pitch || 1.1) === v ? 'on' : ''}" data-a="vset" data-k="pitch" data-v="${v}">${v === 1 ? 'Low' : v === 1.1 ? 'Normal' : 'High'}</button>`).join('')}</div>
+    ${vs.length ? vs.map(v => `<button class="sess ${cur && cur.name === v.name ? 'now' : ''}" style="width:100%;text-align:left" data-a="vtry" data-v="${esc(v.name)}"><span class="bd"><span class="nm">${esc(v.name)}${cur && cur.name === v.name ? '<span class="tag">CHOSEN</span>' : ''}</span><br><span class="tp">${esc(v.lang)}</span></span><span>▶︎</span></button>`).join('')
+      : '<div class="empty">No voices found yet. Close this and tap Voice again.</div>'}
+  </div>`;
+}
+if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => { if ($('#vp')) voicePanel(); };
 
 function tick(){
   const el = $('#tt'); if (!el) return;
   const left = Math.max(0, tEnd - Date.now());
   el.textContent = `${String(Math.floor(left/60000)).padStart(2,'0')}:${String(Math.floor(left/1000) % 60).padStart(2,'0')}`;
   const c = el.closest('.timer').querySelector('circle:nth-child(2)'); if (c) { const len = +c.getAttribute('stroke-dasharray'); c.setAttribute('stroke-dashoffset', len * (1 - left / (tLen*60000))); }
-  if (!left) { clearInterval(timer); timer = null; try { navigator.vibrate && navigator.vibrate([300,150,300]); } catch(e) {} if ('speechSynthesis' in window) speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance('Time is up. Great focus! Take a five minute break.'), {lang:'en-GB'})); render(); }
+  if (!left) { clearInterval(timer); timer = null; try { navigator.vibrate && navigator.vibrate([300,150,300]); } catch(e) {} sayLine('Time is up. Great focus! Take a five minute break.'); render(); }
 }
 
 document.addEventListener('click', e => {
@@ -283,6 +306,10 @@ document.addEventListener('click', e => {
   else if (a === 'say') speak();
   else if (a === 'len' && !timer) { tLen = +b.dataset.v; render(); }
   else if (a === 'timer') { if (timer) { clearInterval(timer); timer = null; } else { tEnd = Date.now() + tLen*60000; timer = setInterval(tick, 1000); } render(); }
+  else if (a === 'voices') voicePanel();
+  else if (a === 'vtry') { const P = loadP(); P.voice = b.dataset.v; saveP(P); sayLine(`Hi ${NAME}, this is my voice. Let's get studying!`); voicePanel(); }
+  else if (a === 'vset') { const P = loadP(); P[b.dataset.k] = +b.dataset.v; saveP(P); sayLine(`Hi ${NAME}, how does this sound?`); voicePanel(); }
+  else if (a === 'vclose') { const p = $('#vp'); if (p) p.remove(); }
   else if (a === 'word') { const P = loadP(); P.known[b.dataset.w] = !P.known[b.dataset.w]; saveP(P); render(); }
 });
 
