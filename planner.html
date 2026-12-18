@@ -97,6 +97,7 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:28px 22p
 .seg button.on{background:#fff;color:#b0105f}
 .quote{font-size:22px;font-weight:600;line-height:1.3;letter-spacing:-.01em}
 .mute{color:var(--mute)}
+.fin{display:block;width:100%;padding:11px 14px;margin:4px 0 10px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.12);color:#fff;font:inherit;color-scheme:dark}
 .foot{text-align:center;color:var(--mute);font-size:13px;margin-top:26px}
 a{color:#fff}
 </style>
@@ -142,7 +143,9 @@ const saveP = P => { try { localStorage.setItem(LP, JSON.stringify(P)); } catch(
 const sname = k => D.subjects[k]?.name || NAMES[k] || k;
 const mocks = S => (S.cfg.main && S.cfg.main.mocks) || D.meta.mocks;
 function tasks(S){
-  return D.sessions.map(s => { const st = S.s[s.id] || {}; return Object.assign({}, s, {date: st.moved || s.date, start: st.start || s.start, done: st.st === 'done', gone: st.st === 'backlog' || st.st === 'skipped'}); });
+  const base = D.sessions.map(s => { const st = S.s[s.id] || {}; return Object.assign({}, s, {date: st.moved || s.date, start: st.start || s.start, done: st.st === 'done', gone: st.st === 'backlog' || st.st === 'skipped'}); });
+  const ex = (loadP().extra || []).map(e => { const st = S.s[e.id] || {}; return Object.assign({}, e, {date: st.moved || e.date, start: st.start || e.start, done: st.st === 'done', gone: false, extra: true}); });
+  return base.concat(ex);
 }
 const onDate = (all, d) => all.filter(t => t.date === d && !t.gone).sort((a,b) => a.start.localeCompare(b.start));
 
@@ -210,7 +213,7 @@ function render(){
       <h3><span class="ic">📚</span>Today<span class="sub">${Math.round(mins/6)/10} h planned</span></h3>
       ${list.length ? list.map(x => `<div class="sess ${x.done ? 'done' : ''} ${nowS && x.id === nowS.id && !x.done ? 'now' : ''}">
         <label class="t" title="Tap to change the time">${esc(t12(x.start))}<input type="time" class="tin" data-id="${esc(x.id)}" value="${esc(x.start)}"></label><span class="dot" style="background:${D.subjects[x.subject]?.color || '#fff'}"></span>
-        <div class="bd"><div class="nm">${esc(sname(x.subject))}${nowS && x.id === nowS.id && !x.done ? '<span class="tag">NEXT</span>' : ''}</div><div class="tp">${esc(x.title)}</div></div>
+        <div class="bd"><div class="nm">${esc(sname(x.subject))}${x.extra ? '<span class="tag">EXTRA</span>' : ''}${nowS && x.id === nowS.id && !x.done ? '<span class="tag">NEXT</span>' : ''}</div><div class="tp">${esc(x.title)}</div></div>
         ${x.done ? '' : `<button class="btn ${nowS && x.id === nowS.id ? 'pri' : ''}" style="padding:9px 16px;font-size:15px" data-a="smgo" data-id="${esc(x.id)}">${(loadP().run || {}).id === x.id ? '▶︎ Continue' : '▶︎ Start'}</button>`}<button class="tick" data-a="tick" data-id="${esc(x.id)}" aria-label="${x.done ? 'Mark not done' : 'Mark done'}">${x.done ? '✓' : ''}</button></div>`).join('')
       : `<div class="empty">${D.meta.off[t] ? esc(D.meta.off[t]) + ' 🎄' : 'Nothing planned today. Rest and recharge 💗'}</div>`}
     </div>
@@ -235,11 +238,12 @@ function render(){
     </div>
 
     <div class="card s12">
-      <h3><span class="ic">🧠</span>Keywords to learn today<span class="sub">tap when you can explain it</span></h3>
-      ${words.length ? `<div class="chips">${words.map(w => `<button class="chip ${P.known[w] ? 'ok' : ''}" data-a="word" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>`
+      <h3><span class="ic">🧠</span>Keywords to learn today<button class="btn" style="margin-left:auto;padding:8px 16px;font-size:14px" data-a="fc" data-w="">📇 Flashcards</button></h3>
+      ${words.length ? `<div class="chips">${words.map(w => `<button class="chip ${P.known[w] ? 'ok' : ''}" data-a="fc" data-w="${esc(w)}">${P.known[w] ? '✓ ' : ''}${esc(w)}</button>`).join('')}</div>`
         : `<div class="empty">No new keywords today. Use your memorisation slot to go over old ones.</div>`}
     </div>
 
+    ${extraCards(all, t)}
     <div class="card s12">
       <h3><span class="ic">🎯</span>My subjects<span class="sub">sessions done · topics red / amber / green</span></h3>
       <div class="subs">${subs.map(s => `<div class="subj"><div class="nm"><span class="dot" style="width:10px;height:10px;border-radius:50%;background:${s.color}"></span>${esc(s.name)}</div>
@@ -257,19 +261,12 @@ function render(){
 }
 
 function speak(){
-  const {list, left, done, n} = dayInfo();
-  const open = list.filter(x => !x.done);
-  const E = elCfg();
-  if (E.key && E.voice) { cloneSpeak(dayScript(list, left, done, n, open)); return; }
+  const text = fullScript(), E = elCfg();
+  if (E.key && E.voice) { cloneSpeak(text); return; }
   if (!('speechSynthesis' in window)) { alert('This device cannot read aloud.'); return; }
-  const clip = getClip();
-  let s = clip ? '' : `${greet()}, ${NAME}. `;
-  s += left > 0 ? `You have ${left} ${left === 1 ? 'day' : 'days'} until your mocks. ` : left === 0 ? 'Your mocks start today. You have got this! ' : 'Your mocks are on. ';
-  if (!n) s += 'There is nothing planned today. Rest well.';
-  else if (!open.length) s += `You finished all ${n} sessions today. Amazing work.`;
-  else { s += done ? `You have done ${done} of ${n} sessions. ` : `Today you have ${open.length} ${open.length === 1 ? 'session' : 'sessions'}. `; s += open.map(x => `At ${t12(x.start)}, ${sname(x.subject)}: ${x.title}.`).join(' '); s += " Let's go!"; }
+  const clip = getClip(), body = clip ? text.replace(/^[^.]*\.\s*/, '') : text;
   speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(s); u.lang = 'en-GB';
+  const u = new SpeechSynthesisUtterance(body); u.lang = 'en-GB';
   const v = pickVoice(); if (v) { u.voice = v; u.lang = v.lang; }
   const P = loadP(); u.rate = P.rate || 1; u.pitch = P.pitch || 1.1;
   if (clip) { const au = new Audio(clip); au.onended = () => speechSynthesis.speak(u); au.onerror = () => speechSynthesis.speak(u); au.play().catch(() => speechSynthesis.speak(u)); }
@@ -394,6 +391,7 @@ function bubbles(){
 
 function intro(){
   const {left, n, done} = dayInfo(), el = $('#intro');
+  if (new Date().getHours() >= 20) { const tm = firstTomorrow(); $('#i-hi').innerHTML = `${greet()},<br><span>${NAME}</span>`; $('#i-sub').textContent = (n ? `You did ${done} of ${n} today` : 'Rest day today') + (tm ? ` · tomorrow ${t12(tm.start)} ${sname(tm.subject)}` : ''); el.classList.remove('out'); clearTimeout(intro.t); intro.t = setTimeout(() => el.classList.add('out'), 30000); return; }
   $('#i-hi').innerHTML = `${greet()},<br><span>${NAME}</span>`;
   $('#i-sub').textContent = (left > 0 ? `${left} ${left === 1 ? 'day' : 'days'} to mocks` : left === 0 ? 'Mocks start today' : 'Mocks are on') + (n ? ` · ${n - done} ${n - done === 1 ? 'session' : 'sessions'} today` : ' · rest day');
   el.classList.remove('out');
@@ -470,7 +468,7 @@ function study(first){
       ${x.tid ? `<p class="mute" style="margin:0 0 10px">How many of the ${n} questions did you get right? This goes into your Command Centre and decides the topic's colour.</p>
         <div class="flex" style="gap:10px;flex-wrap:wrap"><input id="sm-score" type="number" inputmode="numeric" min="0" max="${n}" placeholder="0" style="width:110px;font:700 28px ui-rounded,system-ui;padding:10px 14px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.14);color:#fff"><span style="font-size:22px">/ ${n}</span><button class="btn pri" data-a="smscore" data-n="${n}">Save result</button></div>
         <div id="sm-res" style="margin-top:14px"></div>` : `<p class="mute" style="margin:0 0 10px">${x.kind === 'paper' ? 'Log your mark in the Command Centre under Past papers.' : 'Well done for getting through it.'}</p>`}
-      <div class="acts" style="margin-top:18px"><button class="btn${x.tid ? '' : ' pri'}" data-a="smfinish">Finish session ✓</button><button class="btn" data-a="smback">← Back a step</button></div></div>${kw}</div>`;
+      <div class="acts" style="margin-top:18px"><button class="btn${x.tid ? '' : ' pri'}" data-a="smfinish">Finish session ✓</button><button class="btn" data-a="smback">← Back a step</button></div></div>${mistakeForm()}${kw}</div>`;
     return;
   }
   const running = !!run.endAt, left = running ? Math.max(0, run.endAt - Date.now()) : run.left;
@@ -496,7 +494,7 @@ function study(first){
       ${run.i + 1 < steps.length ? `<p class="mute" style="font-size:14px;margin:14px 0 0">Next: ${steps[run.i + 1].icon} ${esc(steps[run.i + 1].text)} (${steps[run.i + 1].mins} min)</p>` : ''}
     </div>
     ${x.objectives && x.objectives.length && run.i === 0 ? `<div class="card" style="margin-top:14px"><h3><span class="ic">🎯</span>By the end you can</h3>${x.objectives.map(o => `<div style="margin:4px 0">• ${esc(o)}</div>`).join('')}${x.open ? `<p class="mute" style="margin:10px 0 0;font-size:14px">You need: ${esc(x.open)}</p>` : ''}</div>` : ''}
-    ${['read','write','memo','recall','study'].includes(st.type) ? kw : ''}</div>`;
+    ${st.type === 'log' || st.type === 'mark' ? mistakeForm() : ''}${['read','write','memo','recall','study'].includes(st.type) ? kw : ''}</div>`;
   if (first && !running) {} 
 }
 function saveScore(n){
@@ -506,9 +504,10 @@ function saveScore(n){
   const l2 = t.tests.slice(-2);
   if (l2.length === 2 && l2.every(q => q.score >= 85)) t.rag = 'GREEN'; else if (t.rag === 'RED') t.rag = 'AMBER';
   S.t[x.tid] = t; saveS(S);
+  let extraMsg = ''; if (score < 50) { const ex = addExtra(x); if (ex) extraMsg = ` I added a 30-minute extra practice on ${fmt(ex.date, {weekday:'long'})} at ${t12(ex.start)}.`; }
   const msg = t.rag === 'GREEN' ? `🟢 ${score}%. This topic is now GREEN. Amazing!` : score >= 70 ? `🟠 ${score}%. Good! Get 85% or more twice and it turns GREEN.` : `🟠 ${score}%. Not there yet. Redo your wrong answers and test again soon.`;
-  $('#sm-res').innerHTML = `<div style="font-size:20px;font-weight:700">${msg}</div>`;
-  sayAny(msg.replace(/[🟢🟠]/g, '').replace('%', ' percent'));
+  $('#sm-res').innerHTML = `<div style="font-size:20px;font-weight:700">${msg}</div>${extraMsg ? `<div style="margin-top:6px">🩹${esc(extraMsg)}</div>` : ''}`;
+  sayAny((msg + extraMsg).replace(/[🟢🟠]/g, '').replace('%', ' percent'));
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b || !b.dataset.a.startsWith('sm')) return;
@@ -524,6 +523,146 @@ document.addEventListener('click', e => {
   else if (a === 'smlink') { const P = loadP(); P.links = P.links || {}; const u = prompt(`Paste a link for ${sname(x.subject)} practice (for example an IGCSE past paper site):`, P.links[x.subject] || 'https://'); if (u !== null) { if (/^https?:\/\/\S+\.\S+/.test(u.trim())) P.links[x.subject] = u.trim(); else if (!u.trim()) delete P.links[x.subject]; else { alert('That does not look like a link. It should start with https://'); return; } saveP(P); study(); } }
   else if (a === 'smfinish') { clearInterval(runTimer); setDone(run.id, true); const P = loadP(); P.run = null; saveP(P); run = null; $('#sm').remove(); sayAny('Session done. Well done, Angelina!'); }
   else if (a === 'smclose') { if (run.endAt) { run.left = Math.max(0, run.endAt - Date.now()); run.endAt = null; } clearInterval(runTimer); saveRun(); run = null; $('#sm').remove(); render(); }
+});
+
+// ---------- More: evening check-in, free slots, extra practice, mistakes, flashcards, exam dates ----------
+function firstTomorrow(){ const all = tasks(loadS()), t = today(); for (let i = 1; i < 8; i++) { const l = onDate(all, addDays(t, i)).filter(x => !x.done); if (l.length) return l[0]; } return null; }
+const mistakesDue = () => (loadP().mistakes || []).filter(m => m.due <= today());
+function fullScript(){
+  const {list, left, done, n} = dayInfo(), open = list.filter(x => !x.done), md = mistakesDue().length;
+  if (new Date().getHours() >= 20) {
+    let s = `${greet()}, ${NAME}. `;
+    s += n ? (open.length ? `Today you finished ${done} of ${n} sessions. ${open.length} ${open.length === 1 ? 'is' : 'are'} left, and you can move ${open.length === 1 ? 'it' : 'them'} to a free slot with one tap. ` : `You finished all ${n} sessions today. I'm so proud of you! `) : 'Today was a rest day. ';
+    const tm = firstTomorrow(); if (tm) s += `Tomorrow you start at ${t12(tm.start)} with ${sname(tm.subject)}: ${tm.title}. `;
+    return s + (left > 0 ? `${left} ${left === 1 ? 'day' : 'days'} to mocks. ` : '') + 'Sleep well!';
+  }
+  let s = dayScript(list, left, done, n, open);
+  if (md) s += ` You also have ${md} ${md === 1 ? 'mistake' : 'mistakes'} to redo today.`;
+  return s;
+}
+function nextFree(from, mins){
+  const all = tasks(loadS()), t = today(), now = nowMin();
+  for (let i = 0; i < 40; i++) {
+    const d = addDays(from, i); if (d >= mocks(loadS())) break; if (D.meta.off[d]) continue;
+    const l = onDate(all, d), school = d >= D.meta.schoolBack && [1,2,3,4,5].includes(parse(d).getDay());
+    let at = l.length ? Math.max(...l.map(x => toMin(x.start) + x.mins)) + 10 : (school ? 16*60 : 9*60 + 30);
+    if (d === t) at = Math.max(at, Math.ceil((now + 10) / 15) * 15);
+    if (d < t) continue;
+    const end = ['12-24', '12-31'].includes(d.slice(5)) ? 15*60 : 21*60;
+    if (at + mins <= end) return {date: d, start: `${String(Math.floor(at/60)).padStart(2,'0')}:${String(at%60).padStart(2,'0')}`};
+  }
+  return null;
+}
+function moveSession(x, slot){
+  if (x.extra) { const P = loadP(); const e = (P.extra || []).find(q => q.id === x.id); if (e) { e.date = slot.date; e.start = slot.start; } saveP(P); const S = loadS(); if (S.s[x.id]) { delete S.s[x.id].moved; delete S.s[x.id].start; saveS(S); } return; }
+  const S = loadS(); S.s[x.id] = Object.assign({}, S.s[x.id], {moved: slot.date, start: slot.start}); saveS(S);
+}
+function addExtra(x, when){
+  const slot = nextFree(when || addDays(today(), 1), 30); if (!slot) return null;
+  const P = loadP(); P.extra = P.extra || [];
+  const e = {id: 'x-' + Date.now(), date: slot.date, start: slot.start, subject: x.subject, title: 'Extra practice: ' + x.title.replace(/^Extra practice: /, ''), topic: x.topic, mins: 30, kind: 'weak', tid: x.tid, memorise: x.memorise || [], questions: 5, objectives: [], criteria: 'Get at least 4 out of 5 right.', open: x.open || '',
+    tasks: ['Memorise every term in the Memorise list', 'Answer 5 topic questions', 'Close notes: write every definition from memory, then check', 'Log any mistakes in the Mistake log']};
+  P.extra.push(e); saveP(P); return e;
+}
+function weakTopics(S){
+  return D.topics.map(tp => { const st = S.t[tp.id] || {}, lt = (st.tests || []).slice(-1)[0]; return {tp, lt, rag: st.rag || 'RED'}; }).filter(w => w.lt && w.lt.score < 50);
+}
+function extraCards(all, t){
+  const S = loadS(), P = loadP();
+  const missed = all.filter(x => x.date < t && !x.done && !x.gone && x.subject !== 'review' && x.date >= D.meta.start).sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
+  const weak = weakTopics(S), md = mistakesDue(), ex = cfg2(S);
+  const ups = Object.entries(ex.exams || {}).filter(([, d]) => d && d >= t).sort((a, b) => a[1].localeCompare(b[1]));
+  let h = '';
+  if (missed.length) h += `<div class="card s12"><h3><span class="ic">⏰</span>Missed sessions<span class="sub">${missed.length} to catch up</span></h3>
+    ${missed.slice(0, 5).map(x => `<div class="sess"><span class="t" style="min-width:auto">${esc(parse(x.date).toLocaleDateString('en-GB', {weekday:'short', day:'numeric', month:'short'}))}</span><div class="bd"><div class="nm">${esc(sname(x.subject))}</div><div class="tp">${esc(x.title)}</div></div><button class="btn" style="padding:9px 14px;font-size:14px" data-a="mv" data-id="${esc(x.id)}">Move ➜</button></div>`).join('')}
+    <div class="acts"><button class="btn pri" data-a="mvall">Move all to free slots</button></div><p class="mute" style="font-size:13px;margin:10px 0 0">They go into the next free time after your planned sessions, before 9 pm.</p></div>`;
+  h += `<div class="card s6"><h3><span class="ic">🔁</span>Mistakes to redo<span class="sub">${md.length ? md.length + ' due' : 'none due'}</span></h3>
+    ${md.length ? `<p style="margin:0 0 12px">Answer them in your head or on paper, then check.</p><button class="btn pri" data-a="mq">Start mistake quiz</button>` : '<div class="empty">Nothing to redo today. Add mistakes at the end of each Study mode session, and they come back 3 days later.</div>'}
+    <div class="mute" style="font-size:13px;margin-top:10px">${(P.mistakes || []).length} saved in total</div></div>`;
+  h += `<div class="card s6"><h3><span class="ic">🩹</span>Needs extra practice</h3>
+    ${weak.length ? weak.slice(0, 4).map(w => `<div class="sess"><div class="bd"><div class="nm">${esc(D.subjects[w.tp.subject]?.name || '')}</div><div class="tp">${esc(w.tp.sub)} · last test ${w.lt.score}%</div></div><button class="btn" style="padding:9px 14px;font-size:14px" data-a="xnow" data-tid="${esc(w.tp.id)}">▶︎ Practise</button></div>`).join('')
+      : '<div class="empty">No weak topics yet. Any topic you score under 50% on shows up here, and an extra 30-minute session is added for the next day.</div>'}</div>`;
+  h += `<div class="card s12"><h3><span class="ic">📅</span>My mock exams<button class="btn" style="margin-left:auto;padding:8px 16px;font-size:14px" data-a="exams">✏️ Set dates</button></h3>
+    ${ups.length ? `<div class="subs">${ups.map(([k, d]) => { const n = diff(t, d); return `<div class="subj"><div class="nm"><span class="dot" style="width:10px;height:10px;border-radius:50%;background:${D.subjects[k]?.color || '#fff'}"></span>${esc(D.subjects[k]?.name || k)}</div><div style="font:700 30px ui-rounded,system-ui">${n === 0 ? 'Today' : n}</div><div class="meta">${n === 0 ? 'good luck! 💗' : (n === 1 ? 'day' : 'days') + ' · ' + esc(parse(d).toLocaleDateString('en-GB', {weekday:'short', day:'numeric', month:'short'}))}</div></div>`; }).join('')}</div>`
+      : `<div class="empty">Mocks start ${esc(fmt(ex.mocks, {weekday:'long', day:'numeric', month:'long'}))}. When school gives you the timetable, tap Set dates and add each exam.</div>`}</div>`;
+  return h;
+}
+const cfg2 = S => Object.assign({mocks: D.meta.mocks, exams: {}}, S.cfg.main || {});
+function examsPanel(){
+  const S = loadS(), c = cfg2(S);
+  overlay(`<h3><span class="ic">📅</span>My mock exams<button class="btn" style="margin-left:auto;padding:8px 16px" data-a="ovclose">Close</button></h3>
+    <p class="mute" style="margin:0 0 12px;font-size:14px">Only add dates from your real timetable. They also show in your Command Centre.</p>
+    <label class="mute" style="font-size:14px">Mocks start</label><input type="date" id="ex-mocks" value="${esc(c.mocks)}" class="fin">
+    ${Object.keys(D.subjects).map(k => `<label class="mute" style="font-size:14px">${esc(D.subjects[k].name)}</label><input type="date" id="ex-${k}" value="${esc(c.exams[k] || '')}" class="fin">`).join('')}
+    <div class="acts" style="margin-top:14px"><button class="btn pri" data-a="exsave">Save dates</button></div>`);
+}
+function overlay(html){
+  let o = $('#ov'); if (!o) { o = document.createElement('div'); o.id = 'ov'; document.body.appendChild(o); }
+  o.style.cssText = 'position:fixed;inset:0;z-index:75;display:flex;overflow:auto;padding:24px;background:rgba(60,8,38,.5);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)';
+  o.innerHTML = `<div class="card" style="margin:auto;width:min(620px,100%);background:rgba(255,255,255,.16)">${html}</div>`;
+}
+// flashcards
+let fc = null;
+function flash(){
+  const P = loadP(), w = fc.words[fc.i], def = (P.defs || {})[w], sub = fc.subj[w] || '';
+  const ask = `In one or two exam-ready sentences, what does "${w}" mean in MATSEC SEC ${D.subjects[sub]?.name || ''}? Then give one short example.`;
+  overlay(`<h3><span class="ic">📇</span>Flashcards<span class="sub">${fc.i + 1} of ${fc.words.length}</span><button class="btn" style="margin-left:12px;padding:8px 16px" data-a="ovclose">Close</button></h3>
+    <button data-a="fcflip" style="display:block;width:100%;min-height:230px;border-radius:24px;background:${fc.flip ? 'rgba(255,255,255,.92)' : 'linear-gradient(135deg,#ff5aa8,#c2187a)'};color:${fc.flip ? '#7a0f4f' : '#fff'};padding:26px;text-align:center;box-shadow:0 20px 50px rgba(70,0,40,.35)">
+      ${fc.flip ? (def ? `<div style="font-size:14px;opacity:.7;margin-bottom:8px">${esc(w)}</div><div style="font-size:22px;font-weight:600;line-height:1.35">${esc(def)}</div>` : `<div style="font-size:18px">No meaning saved yet for <b>${esc(w)}</b>.<br>Add it below, from your notes.</div>`)
+        : `<div style="font:700 34px ui-rounded,system-ui">${esc(w)}</div><div style="margin-top:14px;opacity:.85">Say the meaning out loud, then tap to flip</div>`}
+    </button>
+    ${fc.flip ? `<textarea id="fc-def" placeholder="Type the meaning from your notes…" style="width:100%;min-height:80px;margin-top:12px;padding:12px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.12);color:#fff;font:inherit">${esc(def || '')}</textarea>
+      <div class="acts" style="margin-top:8px;flex-wrap:wrap"><button class="btn" data-a="fcsave">💾 Save meaning</button><a class="btn" style="text-decoration:none" href="https://claude.ai/new?q=${encodeURIComponent(ask)}" target="_blank" rel="noopener">✨ Ask Claude what it means</a></div>
+      <div class="acts" style="margin-top:14px"><button class="btn" data-a="fcno">✗ Not yet</button><button class="btn pri" data-a="fcyes">✓ I knew it</button></div>` : ''}`);
+}
+function openFlash(start){
+  const {list} = dayInfo(), subj = {};
+  list.forEach(x => (x.memorise || []).forEach(w => { if (!subj[w]) subj[w] = x.subject; }));
+  let words = Object.keys(subj); if (!words.length) return;
+  const P = loadP(); words = words.filter(w => !P.known[w]).concat(words.filter(w => P.known[w]));
+  const i = start ? Math.max(0, words.indexOf(start)) : 0;
+  fc = {words, subj, i, flip: false}; flash();
+}
+// mistakes quiz
+let mq = null;
+function mistakeQuiz(){
+  const due = mistakesDue(); if (!mq || mq.i >= mq.ids.length) { if (!mq) mq = {ids: due.map(m => m.id), i: 0, show: false}; }
+  if (mq.i >= mq.ids.length) { overlay(`<h3><span class="ic">🔁</span>All done!<button class="btn" style="margin-left:auto;padding:8px 16px" data-a="ovclose">Close</button></h3><p style="font-size:18px">You went through all your mistakes for today. 💗</p>`); mq = null; render(); return; }
+  const m = (loadP().mistakes || []).find(q => q.id === mq.ids[mq.i]); if (!m) { mq.i++; return mistakeQuiz(); }
+  overlay(`<h3><span class="ic">🔁</span>Mistake ${mq.i + 1} of ${mq.ids.length}<span class="sub">${esc(D.subjects[m.subject]?.name || '')}</span><button class="btn" style="margin-left:12px;padding:8px 16px" data-a="ovclose">Close</button></h3>
+    <div class="mute" style="font-size:14px">${esc(m.title || '')}</div><div style="font-size:22px;font-weight:600;margin:8px 0 16px">${esc(m.q)}</div>
+    ${mq.show ? `<div class="sess" style="display:block"><div class="tp">Correct answer</div><div style="font-size:18px">${esc(m.a || '(no answer saved)')}</div></div>
+      <div class="acts"><button class="btn" data-a="mqno">✗ Still wrong</button><button class="btn pri" data-a="mqyes">✓ Got it</button></div>` : `<button class="btn pri" data-a="mqshow">Show answer</button>`}`);
+}
+function addMistake(x){
+  const q = ($('#mk-q') || {}).value || '', a = ($('#mk-a') || {}).value || '';
+  if (!q.trim()) { alert('Write what you got wrong first.'); return; }
+  const P = loadP(); P.mistakes = P.mistakes || [];
+  P.mistakes.push({id: 'm-' + Date.now(), d: today(), due: addDays(today(), 3), subject: x.subject, title: x.title, q: q.trim(), a: a.trim(), n: 0}); saveP(P);
+  $('#mk-q').value = ''; $('#mk-a').value = ''; const r = $('#mk-ok'); if (r) r.textContent = `✓ Saved. It comes back on ${fmt(addDays(today(), 3), {weekday:'long'})}. ${P.mistakes.filter(m => m.d === today()).length} saved today.`;
+}
+const mistakeForm = () => `<div class="card" style="margin-top:14px"><h3><span class="ic">📝</span>Add a mistake<span class="sub">it comes back in 3 days</span></h3>
+  <input id="mk-q" class="fin" placeholder="What did you get wrong? (the question)"><input id="mk-a" class="fin" placeholder="The correct answer">
+  <div class="acts" style="margin-top:4px"><button class="btn" data-a="mkadd">💾 Save mistake</button></div><div id="mk-ok" class="mute" style="font-size:14px;margin-top:8px"></div></div>`;
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
+  if (a === 'ovclose') { const o = $('#ov'); if (o) o.remove(); fc = null; mq = null; render(); }
+  else if (a === 'exams') examsPanel();
+  else if (a === 'exsave') { const S = loadS(), ex = {}; for (const k in D.subjects) { const v = $('#ex-' + k).value; if (v) ex[k] = v; } S.cfg.main = Object.assign({}, S.cfg.main, {mocks: $('#ex-mocks').value || D.meta.mocks, exams: ex}); saveS(S); $('#ov').remove(); render(); }
+  else if (a === 'mv' || a === 'mvall') {
+    const all = tasks(loadS()), t = today(), ids = a === 'mv' ? [b.dataset.id] : all.filter(x => x.date < t && !x.done && !x.gone && x.subject !== 'review' && x.date >= D.meta.start).map(x => x.id);
+    let moved = 0, last = null; for (const id of ids) { const x = tasks(loadS()).find(q => q.id === id); const slot = x && nextFree(t, x.mins); if (slot) { moveSession(x, slot); moved++; last = slot; } }
+    render(); if (moved) sayAny(moved === 1 ? `Moved to ${fmt(last.date, {weekday:'long'})} at ${t12(last.start)}.` : `Moved ${moved} sessions into free slots.`); else alert('No free slot found before your mocks. Try moving it by tapping its time.');
+  }
+  else if (a === 'xnow') { const tp = D.topics.find(q => q.id === b.dataset.tid); const src = D.sessions.find(q => q.tid === tp.id) || {subject: tp.subject, title: tp.sub, tid: tp.id, memorise: []}; const ex = addExtra(src, today()); if (ex) { render(); const P = loadP(); P.run = null; saveP(P); startSession(ex.id); } else alert('No free time left today. It will be added tomorrow.'); }
+  else if (a === 'fc') openFlash(b.dataset.w);
+  else if (a === 'fcflip') { fc.flip = !fc.flip; flash(); }
+  else if (a === 'fcsave') { const P = loadP(); P.defs = P.defs || {}; P.defs[fc.words[fc.i]] = $('#fc-def').value.trim(); saveP(P); flash(); }
+  else if (a === 'fcyes' || a === 'fcno') { const P = loadP(); P.known[fc.words[fc.i]] = a === 'fcyes'; saveP(P); fc.i = (fc.i + 1) % fc.words.length; fc.flip = false; flash(); }
+  else if (a === 'mq') { mq = null; mistakeQuiz(); }
+  else if (a === 'mqshow') { mq.show = true; mistakeQuiz(); }
+  else if (a === 'mqyes' || a === 'mqno') { const P = loadP(), m = P.mistakes.find(q => q.id === mq.ids[mq.i]); if (m) { if (a === 'mqyes') { m.n = (m.n || 0) + 1; m.due = addDays(today(), 7); if (m.n >= 2) P.mistakes = P.mistakes.filter(q => q !== m); } else { m.n = 0; m.due = addDays(today(), 3); } } saveP(P); mq.i++; mq.show = false; mistakeQuiz(); }
+  else if (a === 'mkadd') { const x = run && tasks(loadS()).find(t => t.id === run.id); if (x) addMistake(x); }
 });
 
 bubbles();
