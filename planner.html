@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Study Planner</title>
+<link rel="manifest" href="planner.webmanifest">
+<link rel="apple-touch-icon" href="planner-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Study Planner">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#2a0a1c">
+<style>
+:root{--ink:#fff4f9;--soft:#ffd3e6;--mute:rgba(255,236,245,.72);--pink:#ff4fa0;--hot:#ff2d8a;--glass:rgba(255,255,255,.13);--glass2:rgba(255,255,255,.2);--line:rgba(255,255,255,.28);--r:26px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;color:var(--ink);font:16px/1.45 ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif}
+body{background:radial-gradient(900px 700px at 15% 0%,#ff5aa8 0%,transparent 60%),radial-gradient(900px 800px at 100% 30%,#c2187a 0%,transparent 60%),radial-gradient(1000px 900px at 30% 100%,#7a0f4f 0%,transparent 65%),#3a0a26;background-attachment:fixed;overflow-x:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+/* floating bubbles */
+.bubbles{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.bubbles i{position:absolute;border-radius:50%;background:radial-gradient(circle at 30% 28%,rgba(255,255,255,.9) 0 6%,rgba(255,255,255,.25) 14%,rgba(255,120,190,.18) 45%,rgba(255,80,170,.35) 70%,rgba(255,255,255,.5) 100%);box-shadow:inset -6px -10px 24px rgba(255,255,255,.25),0 10px 30px rgba(120,0,60,.25);animation:float linear infinite;opacity:.75}
+@keyframes float{from{transform:translateY(110vh) translateX(0)}50%{transform:translateY(45vh) translateX(30px)}to{transform:translateY(-30vh) translateX(-20px)}}
+/* intro */
+#intro{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;background:rgba(60,8,38,.35);-webkit-backdrop-filter:blur(30px) saturate(160%);backdrop-filter:blur(30px) saturate(160%);transition:opacity .9s ease,transform .9s ease}
+#intro.out{opacity:0;transform:translateY(-40px);pointer-events:none}
+#intro h1{margin:0;font-size:clamp(46px,9vw,96px);line-height:1.02;font-weight:700;letter-spacing:-.03em;animation:rise 1.1s cubic-bezier(.2,.8,.2,1) both}
+#intro h1 span{background:linear-gradient(90deg,#fff,#ffc1dd);-webkit-background-clip:text;background-clip:text;color:transparent}
+#intro p{font-size:22px;color:var(--soft);margin:18px 0 34px;animation:rise 1.1s .25s cubic-bezier(.2,.8,.2,1) both}
+#intro .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;animation:rise 1.1s .45s both}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+.btn{padding:14px 24px;border-radius:999px;background:var(--glass2);border:1px solid var(--line);font-weight:600;font-size:17px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.btn.pri{background:#fff;color:#b0105f;border-color:#fff}
+.btn:active{transform:scale(.97)}
+/* layout */
+main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:28px 22px 60px}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.top h2{margin:0;font-size:clamp(30px,4.6vw,44px);letter-spacing:-.02em;line-height:1.08}
+.top .date{color:var(--mute);margin-top:4px}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+.card{position:relative;background:var(--glass);border:1px solid var(--line);border-radius:var(--r);padding:20px;-webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%);box-shadow:0 18px 50px rgba(70,0,40,.25),inset 0 1px 0 rgba(255,255,255,.35);min-width:0}
+.card h3{margin:0 0 12px;font-size:17px;display:flex;align-items:center;gap:10px}
+.card h3 .ic{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:rgba(255,255,255,.22);font-size:16px}
+.card h3 .sub{margin-left:auto;font-weight:500;font-size:13px;color:var(--mute)}
+.s3{grid-column:span 3}.s4{grid-column:span 4}.s5{grid-column:span 5}.s6{grid-column:span 6}.s7{grid-column:span 7}.s8{grid-column:span 8}.s12{grid-column:span 12}
+@media(max-width:900px){.s3{grid-column:span 6}.s4,.s5,.s7,.s8{grid-column:span 12}.s6{grid-column:span 12}}
+.stat .big{font-size:44px;font-weight:700;letter-spacing:-.03em;line-height:1}
+.stat .lab{color:var(--mute);font-size:14px;margin-top:6px}
+.stat .em{font-size:22px;margin-bottom:10px;display:block}
+.ring{width:96px;height:96px;flex:none}
+.flex{display:flex;align-items:center;gap:16px}
+/* today */
+.sess{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:18px;background:rgba(255,255,255,.08);margin-bottom:10px;border:1px solid transparent;transition:background .2s}
+.sess.now{border-color:#fff;background:rgba(255,255,255,.2)}
+.sess .t{font-weight:700;color:#fff;min-width:54px;font-variant-numeric:tabular-nums}
+.sess .bd{flex:1;min-width:0}
+.sess .nm{font-weight:600}
+.sess .tp{color:var(--mute);font-size:14px}
+.sess .dot{width:10px;height:10px;border-radius:50%;flex:none}
+.sess.done .nm,.sess.done .tp,.sess.done .t{opacity:.5;text-decoration:line-through}
+.tick{width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.7);flex:none;display:grid;place-items:center;font-size:18px;font-weight:800}
+.sess.done .tick{background:#fff;color:var(--hot);border-color:#fff}
+.tag{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:#fff;color:#b0105f;margin-left:6px;vertical-align:2px}
+.empty{color:var(--mute);padding:10px 0}
+/* week */
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.day{border-radius:18px;padding:12px 6px;text-align:center;background:rgba(255,255,255,.08)}
+.day.today{background:rgba(255,255,255,.24);outline:2px solid #fff}
+.day .wd{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.day .dn{font-size:22px;font-weight:700;margin:2px 0 8px}
+.bar{height:8px;border-radius:9px;background:rgba(255,255,255,.18);overflow:hidden}
+.bar>b{display:block;height:100%;background:#fff;border-radius:9px}
+.day .n{font-size:12px;color:var(--mute);margin-top:6px}
+/* subjects */
+.subs{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.subj{padding:14px;border-radius:18px;background:rgba(255,255,255,.08)}
+.subj .nm{font-weight:600;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.subj .meta{font-size:13px;color:var(--mute);margin-top:6px}
+.rag{display:flex;gap:6px;margin-top:8px;font-size:12px}
+.rag span{padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.14)}
+/* habit */
+.habit{display:flex;justify-content:space-between;gap:6px}
+.hd{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;border:2px solid rgba(255,255,255,.4);font-size:14px}
+.hd.on{background:#fff;color:var(--hot);border-color:#fff}
+.hd.td{box-shadow:0 0 0 3px rgba(255,255,255,.35)}
+/* chips */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:9px 14px;border-radius:999px;background:rgba(255,255,255,.14);border:1px solid var(--line);font-size:15px}
+.chip.ok{background:#fff;color:#b0105f;text-decoration:line-through}
+/* timer */
+.timer{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.timer .tt{font-size:48px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.seg{display:flex;gap:6px;margin-top:10px}
+.seg button{padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid var(--line);font-size:14px}
+.seg button.on{background:#fff;color:#b0105f}
+.quote{font-size:22px;font-weight:600;line-height:1.3;letter-spacing:-.01em}
+.mute{color:var(--mute)}
+.foot{text-align:center;color:var(--mute);font-size:13px;margin-top:26px}
+a{color:#fff}
+</style>
+</head>
+<body>
+<div class="bubbles" id="bubbles"></div>
+
+<div id="intro">
+  <h1 id="i-hi">Good morning,<br><span>Angelina</span></h1>
+  <p id="i-sub">Loading your day…</p>
+  <div class="row"><button class="btn pri" id="i-go">Let's go ✨</button><button class="btn" id="i-say">🔊 Read my day</button></div>
+</div>
+
+<main id="app"></main>
+
+<script>
+(() => {
+const NAME = 'Angelina', LS = 'matsec-cc-v1', LP = 'study-planner-v1';
+const NAMES = {memo: 'Memorisation', review: 'Review'};
+const LINES = ["Small steps every day beat one big panic.", "You don't have to feel ready. Just start the first session.", "Grades 1 and 2 are built one session at a time.", "Focus on the next 90 minutes, not the next 38 days.", "Done is better than perfect. Tick it off.", "Future you is going to be so proud of today.", "Hard topics first, while your brain is fresh."];
+let D = null, timer = null, tEnd = 0, tLen = 25;
+
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const parse = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const today = () => window.__today || iso(new Date());
+const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate()+n); return iso(d); };
+const diff = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
+const nowMin = () => { const d = new Date(); return d.getHours()*60 + d.getMinutes(); };
+const toMin = s => +s.slice(0,2)*60 + +s.slice(3,5);
+const greet = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; };
+const fmt = (s, o) => parse(s).toLocaleDateString('en-GB', o || {weekday:'long', day:'numeric', month:'long'});
+
+// shared state with the MATSEC Command Centre app (same site, same storage)
+const loadS = () => { try { const s = JSON.parse(localStorage.getItem(LS)) || {}; for (const c of ['s','t','pp','mk','ct','td','wk','eod','cfg']) s[c] = s[c] || {}; return s; } catch(e) { return {s:{},t:{},pp:{},mk:{},ct:{},td:{},wk:{},eod:{},cfg:{}}; } };
+const saveS = S => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch(e) {} };
+const loadP = () => { try { return JSON.parse(localStorage.getItem(LP)) || {known:{}}; } catch(e) { return {known:{}}; } };
+const saveP = P => { try { localStorage.setItem(LP, JSON.stringify(P)); } catch(e) {} };
+
+const sname = k => D.subjects[k]?.name || NAMES[k] || k;
+const mocks = S => (S.cfg.main && S.cfg.main.mocks) || D.meta.mocks;
+function tasks(S){
+  return D.sessions.map(s => { const st = S.s[s.id] || {}; return Object.assign({}, s, {date: st.moved || s.date, start: st.start || s.start, done: st.st === 'done', gone: st.st === 'backlog' || st.st === 'skipped'}); });
+}
+const onDate = (all, d) => all.filter(t => t.date === d && !t.gone).sort((a,b) => a.start.localeCompare(b.start));
+
+function setDone(id, on){
+  const S = loadS(), s = D.sessions.find(x => x.id === id), cur = Object.assign({}, S.s[id]);
+  if (on) { cur.st = 'done'; cur.at = Date.now(); if (s && s.tid && !(S.t[s.tid] && S.t[s.tid].rag)) S.t[s.tid] = Object.assign({}, S.t[s.tid], {rag:'AMBER'}); }
+  else { delete cur.st; delete cur.at; }
+  if (Object.keys(cur).length) S.s[id] = cur; else delete S.s[id];
+  saveS(S); render();
+}
+
+function ringSVG(p, size = 96, label = ''){
+  const r = size/2 - 8, c = 2*Math.PI*r, off = c*(1 - Math.max(0, Math.min(1, p)));
+  return `<svg class="ring" viewBox="0 0 ${size} ${size}" style="width:${size}px;height:${size}px"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="10"/><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${off}" transform="rotate(-90 ${size/2} ${size/2})" style="transition:stroke-dashoffset .8s"/><text x="50%" y="52%" text-anchor="middle" dominant-baseline="middle" fill="#fff" font-size="${size/4.4}" font-weight="700" font-family="ui-rounded,system-ui">${label}</text></svg>`;
+}
+
+function dayInfo(){
+  const S = loadS(), all = tasks(S), t = today(), list = onDate(all, t);
+  const work = list.filter(x => x.subject !== 'review');
+  return {S, all, t, list, left: diff(t, mocks(S)), done: work.filter(x => x.done).length, n: work.length, mins: work.reduce((a,x) => a + x.mins, 0)};
+}
+
+function streak(all, t){
+  const did = d => all.some(x => x.date === d && x.done);
+  let n = 0, d = did(t) ? t : addDays(t, -1);
+  while (did(d) && n < 400) { n++; d = addDays(d, -1); }
+  return n;
+}
+
+function render(){
+  const {S, all, t, list, left, done, n, mins} = dayInfo();
+  const P = loadP(), m = nowMin();
+  const open = list.filter(x => !x.done);
+  const nowS = list.find(x => !x.done && toMin(x.start) <= m && m < toMin(x.start) + x.mins) || open[0];
+  // coverage
+  let g = 0, a = 0; for (const tp of D.topics) { const r = S.t[tp.id] && S.t[tp.id].rag; if (r === 'GREEN') g++; else if (r === 'AMBER') a++; }
+  const cov = D.topics.length ? (g + a*0.5) / D.topics.length : 0;
+  const st = streak(all, t);
+  const sylLeft = diff(t, D.meta.syllabusDeadline);
+  // week (Mon first)
+  const wd = (parse(t).getDay() + 6) % 7, mon = addDays(t, -wd);
+  const week = Array.from({length: 7}, (_, i) => { const d = addDays(mon, i), ls = onDate(all, d).filter(x => x.subject !== 'review'); return {d, n: ls.length, done: ls.filter(x => x.done).length}; });
+  // subjects
+  const subs = Object.keys(D.subjects).map(k => {
+    const ls = all.filter(x => x.subject === k && !x.gone), tp = D.topics.filter(x => x.subject === k);
+    const r = {RED:0, AMBER:0, GREEN:0}; for (const x of tp) r[(S.t[x.id] && S.t[x.id].rag) || 'RED']++;
+    return {k, name: D.subjects[k].name, color: D.subjects[k].color, n: ls.length, done: ls.filter(x => x.done).length, r};
+  });
+  // memorise words for today
+  const words = [...new Set(list.flatMap(x => x.memorise || []))].slice(0, 14);
+  const quote = LINES[parse(t).getDate() % LINES.length];
+
+  $('#app').innerHTML = `
+  <div class="top">
+    <div><h2>${greet()}, ${NAME} 💗</h2><div class="date">${fmt(t)} · ${quote}</div></div>
+    <div class="acts"><button class="btn" data-a="say">🔊 Read my day</button><a class="btn" href="index.html" style="text-decoration:none">Command Centre →</a></div>
+  </div>
+  <div class="grid">
+    <div class="card stat s3"><span class="em">⏳</span><div class="big">${Math.max(left,0)}</div><div class="lab">${left === 1 ? 'day' : 'days'} to mocks · ${fmt(mocks(S), {day:'numeric', month:'short'})}</div></div>
+    <div class="card stat s3"><span class="em">✅</span><div class="big">${done}/${n}</div><div class="lab">sessions done today</div></div>
+    <div class="card stat s3"><span class="em">🔥</span><div class="big">${st}</div><div class="lab">day study streak</div></div>
+    <div class="card stat s3"><div class="flex">${ringSVG(cov, 96, Math.round(cov*100) + '%')}<div><div class="lab" style="margin:0">syllabus learned</div><div class="lab">${sylLeft > 0 ? sylLeft + ' days to finish it' : 'Finish line reached'}</div></div></div></div>
+
+    <div class="card s7">
+      <h3><span class="ic">📚</span>Today<span class="sub">${Math.round(mins/6)/10} h planned</span></h3>
+      ${list.length ? list.map(x => `<div class="sess ${x.done ? 'done' : ''} ${nowS && x.id === nowS.id && !x.done ? 'now' : ''}">
+        <span class="t">${esc(x.start)}</span><span class="dot" style="background:${D.subjects[x.subject]?.color || '#fff'}"></span>
+        <div class="bd"><div class="nm">${esc(sname(x.subject))}${nowS && x.id === nowS.id && !x.done ? '<span class="tag">NEXT</span>' : ''}</div><div class="tp">${esc(x.title)}</div></div>
+        <button class="tick" data-a="tick" data-id="${esc(x.id)}" aria-label="${x.done ? 'Mark not done' : 'Mark done'}">${x.done ? '✓' : ''}</button></div>`).join('')
+      : `<div class="empty">${D.meta.off[t] ? esc(D.meta.off[t]) + ' 🎄' : 'Nothing planned today. Rest and recharge 💗'}</div>`}
+    </div>
+
+    <div class="card s5">
+      <h3><span class="ic">⏱️</span>Focus timer<span class="sub">${nowS ? esc(sname(nowS.subject)) : 'Free study'}</span></h3>
+      <div class="timer">${ringSVG(timer ? Math.max(0, (tEnd - Date.now()) / (tLen*60000)) : 1, 120, '')}<div><div class="tt" id="tt">${timer ? '' : String(tLen).padStart(2,'0') + ':00'}</div>
+        <div class="seg">${[25, 45, 90].map(v => `<button class="${tLen === v ? 'on' : ''}" data-a="len" data-v="${v}">${v} min</button>`).join('')}</div>
+        <div class="seg"><button class="on" data-a="timer">${timer ? 'Stop' : 'Start focus'}</button></div></div></div>
+      <p class="mute" style="font-size:13px;margin:12px 0 0">Keep this screen open while it runs. Phone away, notes open 📖</p>
+    </div>
+
+    <div class="card s8">
+      <h3><span class="ic">🗓️</span>This week</h3>
+      <div class="week">${week.map(w => `<div class="day ${w.d === t ? 'today' : ''}"><div class="wd">${parse(w.d).toLocaleDateString('en-GB', {weekday:'short'})}</div><div class="dn">${parse(w.d).getDate()}</div><div class="bar"><b style="width:${w.n ? Math.round(w.done/w.n*100) : 0}%"></b></div><div class="n">${w.n ? w.done + '/' + w.n : w.d < D.meta.start ? '–' : 'rest'}</div></div>`).join('')}</div>
+    </div>
+
+    <div class="card s4">
+      <h3><span class="ic">💪</span>Habit of the week<span class="sub">study every day</span></h3>
+      <div class="habit">${week.map(w => `<div class="hd ${w.done ? 'on' : ''} ${w.d === t ? 'td' : ''}">${parse(w.d).toLocaleDateString('en-GB', {weekday:'narrow'})}</div>`).join('')}</div>
+      <p class="mute" style="margin:12px 0 0;font-size:14px">${week.filter(w => w.done).length} of 7 days this week</p>
+    </div>
+
+    <div class="card s12">
+      <h3><span class="ic">🧠</span>Keywords to learn today<span class="sub">tap when you can explain it</span></h3>
+      ${words.length ? `<div class="chips">${words.map(w => `<button class="chip ${P.known[w] ? 'ok' : ''}" data-a="word" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>`
+        : `<div class="empty">No new keywords today. Use your memorisation slot to go over old ones.</div>`}
+    </div>
+
+    <div class="card s12">
+      <h3><span class="ic">🎯</span>My subjects<span class="sub">sessions done · topics red / amber / green</span></h3>
+      <div class="subs">${subs.map(s => `<div class="subj"><div class="nm"><span class="dot" style="width:10px;height:10px;border-radius:50%;background:${s.color}"></span>${esc(s.name)}</div>
+        <div class="bar"><b style="width:${s.n ? Math.round(s.done/s.n*100) : 0}%"></b></div><div class="meta">${s.done} of ${s.n} sessions</div>
+        <div class="rag"><span>🔴 ${s.r.RED}</span><span>🟠 ${s.r.AMBER}</span><span>🟢 ${s.r.GREEN}</span></div></div>`).join('')}</div>
+    </div>
+
+    <div class="card s12" style="text-align:center;padding:30px 20px">
+      <div class="quote">“${esc(quote)}”</div>
+      <div class="mute" style="margin-top:8px">Goal: grades 1 and 2 ✨</div>
+    </div>
+  </div>
+  <div class="foot">Ticks here also show in your Command Centre app. Topics turn green there after a test of 70% or more.</div>`;
+  if (timer) tick();
+}
+
+function speak(){
+  if (!('speechSynthesis' in window)) { alert('This device cannot read aloud.'); return; }
+  const {list, left, done, n} = dayInfo();
+  const open = list.filter(x => !x.done);
+  let s = `${greet()}, ${NAME}. `;
+  s += left > 0 ? `You have ${left} ${left === 1 ? 'day' : 'days'} until your mocks. ` : left === 0 ? 'Your mocks start today. You have got this! ' : 'Your mocks are on. ';
+  if (!n) s += 'There is nothing planned today. Rest well.';
+  else if (!open.length) s += `You finished all ${n} sessions today. Amazing work.`;
+  else { s += done ? `You have done ${done} of ${n} sessions. ` : `Today you have ${open.length} ${open.length === 1 ? 'session' : 'sessions'}. `; s += open.map(x => `At ${x.start}, ${sname(x.subject)}: ${x.title}.`).join(' '); s += " Let's go!"; }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(s); u.lang = 'en-GB'; u.rate = 0.95;
+  const vs = speechSynthesis.getVoices(); const v = vs.find(v => /en-GB/.test(v.lang) && /Serena|Kate|Stephanie|Martha|female/i.test(v.name)) || vs.find(v => /en-GB/.test(v.lang)); if (v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+
+function tick(){
+  const el = $('#tt'); if (!el) return;
+  const left = Math.max(0, tEnd - Date.now());
+  el.textContent = `${String(Math.floor(left/60000)).padStart(2,'0')}:${String(Math.floor(left/1000) % 60).padStart(2,'0')}`;
+  const c = el.closest('.timer').querySelector('circle:nth-child(2)'); if (c) { const len = +c.getAttribute('stroke-dasharray'); c.setAttribute('stroke-dashoffset', len * (1 - left / (tLen*60000))); }
+  if (!left) { clearInterval(timer); timer = null; try { navigator.vibrate && navigator.vibrate([300,150,300]); } catch(e) {} if ('speechSynthesis' in window) speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance('Time is up. Great focus! Take a five minute break.'), {lang:'en-GB'})); render(); }
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const a = b.dataset.a;
+  if (a === 'tick') { const S = loadS(); setDone(b.dataset.id, !(S.s[b.dataset.id] && S.s[b.dataset.id].st === 'done')); }
+  else if (a === 'say') speak();
+  else if (a === 'len' && !timer) { tLen = +b.dataset.v; render(); }
+  else if (a === 'timer') { if (timer) { clearInterval(timer); timer = null; } else { tEnd = Date.now() + tLen*60000; timer = setInterval(tick, 1000); } render(); }
+  else if (a === 'word') { const P = loadP(); P.known[b.dataset.w] = !P.known[b.dataset.w]; saveP(P); render(); }
+});
+
+function bubbles(){
+  const box = $('#bubbles');
+  for (let i = 0; i < 9; i++) { const s = 40 + Math.random()*110, el = document.createElement('i'); el.style.cssText = `width:${s}px;height:${s}px;left:${Math.random()*95}%;animation-duration:${22 + Math.random()*26}s;animation-delay:${-Math.random()*40}s`; box.appendChild(el); }
+}
+
+function intro(){
+  const {left, n, done} = dayInfo(), el = $('#intro');
+  $('#i-hi').innerHTML = `${greet()},<br><span>${NAME}</span>`;
+  $('#i-sub').textContent = (left > 0 ? `${left} ${left === 1 ? 'day' : 'days'} to mocks` : left === 0 ? 'Mocks start today' : 'Mocks are on') + (n ? ` · ${n - done} ${n - done === 1 ? 'session' : 'sessions'} today` : ' · rest day');
+  el.classList.remove('out');
+  clearTimeout(intro.t); intro.t = setTimeout(() => el.classList.add('out'), 4500);
+}
+$('#i-go').onclick = () => $('#intro').classList.add('out');
+$('#i-say').onclick = () => { clearTimeout(intro.t); speak(); };
+
+// show the greeting again when you come back after a while
+let hid = 0;
+document.addEventListener('visibilitychange', () => { if (document.hidden) hid = Date.now(); else { render(); if (hid && Date.now() - hid > 20*60000) intro(); } });
+addEventListener('storage', e => { if (e.key === LS) render(); });
+setInterval(() => { if (!timer && !document.hidden) render(); }, 60000);
+
+bubbles();
+fetch('data.json').then(r => r.json()).then(d => { D = d; render(); intro(); }).catch(() => { $('#i-sub').textContent = 'Could not load your plan. Check your internet once, then reopen.'; });
+})();
+</script>
+</body>
+</html>
