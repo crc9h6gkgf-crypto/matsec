@@ -211,7 +211,7 @@ function render(){
       ${list.length ? list.map(x => `<div class="sess ${x.done ? 'done' : ''} ${nowS && x.id === nowS.id && !x.done ? 'now' : ''}">
         <label class="t" title="Tap to change the time">${esc(t12(x.start))}<input type="time" class="tin" data-id="${esc(x.id)}" value="${esc(x.start)}"></label><span class="dot" style="background:${D.subjects[x.subject]?.color || '#fff'}"></span>
         <div class="bd"><div class="nm">${esc(sname(x.subject))}${nowS && x.id === nowS.id && !x.done ? '<span class="tag">NEXT</span>' : ''}</div><div class="tp">${esc(x.title)}</div></div>
-        <button class="tick" data-a="tick" data-id="${esc(x.id)}" aria-label="${x.done ? 'Mark not done' : 'Mark done'}">${x.done ? '✓' : ''}</button></div>`).join('')
+        ${x.done ? '' : `<button class="btn ${nowS && x.id === nowS.id ? 'pri' : ''}" style="padding:9px 16px;font-size:15px" data-a="smgo" data-id="${esc(x.id)}">${(loadP().run || {}).id === x.id ? '▶︎ Continue' : '▶︎ Start'}</button>`}<button class="tick" data-a="tick" data-id="${esc(x.id)}" aria-label="${x.done ? 'Mark not done' : 'Mark done'}">${x.done ? '✓' : ''}</button></div>`).join('')
       : `<div class="empty">${D.meta.off[t] ? esc(D.meta.off[t]) + ' 🎄' : 'Nothing planned today. Rest and recharge 💗'}</div>`}
     </div>
 
@@ -408,6 +408,123 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) hid =
 document.addEventListener('change', e => { const ti = e.target.closest('.tin'); if (ti && /^\d\d:\d\d$/.test(ti.value)) { const S = loadS(); S.s[ti.dataset.id] = Object.assign({}, S.s[ti.dataset.id], {start: ti.value}); saveS(S); render(); return; } const f = e.target.closest('[data-a=cup]'); if (f && f.files[0]) setClip(f.files[0]); });
 addEventListener('storage', e => { if (e.key === LS) render(); });
 setInterval(() => { if (!timer && !document.hidden) render(); }, 60000);
+
+// ---------- Study mode: a guided session, step by step ----------
+const LINKS = {papers: 'https://www.um.edu.mt/matsec/past/secondaryeducationcertificatesec/', schemes: 'https://www.um.edu.mt/matsec/markingschemesandexemplars/', specimen: 'https://www.um.edu.mt/matsec/markingschemesandexemplars/sampleexaminationpapers/'};
+const KIND = [
+  [/close (your )?notes|from memory, then check|write every definition/i, 'recall', 10, '🧠', 'Close everything. Write it all from memory, then open your notes and mark it in red. The red bits are what you study again.'],
+  [/^read|worked example/i, 'read', 20, '📖', 'Read slowly. Underline every keyword. Stop after each part and say in your own words what it means.'],
+  [/summary/i, 'write', 15, '✍️', 'Write it in your own words, like you are explaining it to a friend. Use every keyword below.'],
+  [/memoris|formula sheet|formulas from memory|key formulas/i, 'memo', 20, '💭', 'Look at one keyword, cover it, say its meaning out loud, then check. Keep going until you get every one right.'],
+  [/draw|label/i, 'draw', 10, '📈', 'Draw it from memory first. Then compare with your notes and fix every label.'],
+  [/answer \d+|do \d+ questions|questions/i, 'questions', 30, '❓', 'Answer on paper with your notes closed. Use the buttons below to get questions.'],
+  [/phone away|hours|timed/i, 'paper', 70, '⏱️', 'Exam conditions: phone away, no notes, keep to the time.'],
+  [/choose an unused|choose/i, 'setup', 5, '🗂️', 'Pick a paper you have not done yet and get it ready.'],
+  [/^mark/i, 'mark', 10, '✅', 'Mark honestly with the answers or the marking scheme. Half marks only if you would really get them.'],
+  [/redo|log/i, 'log', 5, '📝', 'For every mistake, write the correct answer and why you got it wrong.'],
+];
+function plan(x){
+  const steps = (x.tasks && x.tasks.length ? x.tasks : ['Study this topic from your notes']).map(t => { const k = KIND.find(([re]) => re.test(t)) || [null, 'study', 15, '📚', 'Work through it carefully with your notes.']; return {text: t, type: k[1], w: k[2], icon: k[3], how: k[4]}; });
+  const sum = steps.reduce((a, s) => a + s.w, 0);
+  steps.forEach(s => s.mins = Math.max(5, Math.round(x.mins * s.w / sum / 5) * 5));
+  return steps;
+}
+const sayAny = t => { const E = elCfg(); if (E.key && E.voice) cloneSpeak(t, true); else sayLine(t); };
+let run = null, runTimer = null; // {id, i, left (ms), endAt}
+const saveRun = () => { const P = loadP(); P.run = run; saveP(P); };
+
+function startSession(id){
+  const P = loadP();
+  if (P.run && P.run.id === id) run = P.run; else run = {id, i: 0, left: null, endAt: null};
+  const x = tasks(loadS()).find(t => t.id === id); if (!x) return;
+  const st = plan(x)[run.i];
+  if (run.left == null) { run.left = st.mins * 60000; }
+  study(true);
+}
+function stepGo(say){
+  const x = tasks(loadS()).find(t => t.id === run.id), steps = plan(x), st = steps[run.i];
+  run.endAt = Date.now() + run.left; saveRun(); clearInterval(runTimer); runTimer = setInterval(studyTick, 1000);
+  if (say) sayAny(`${sname(x.subject)}. Step ${run.i + 1}: ${st.text}. ${st.mins} minutes. Go!`);
+  study();
+}
+function studyTick(){
+  if (!run || !run.endAt) return;
+  const left = Math.max(0, run.endAt - Date.now()), el = $('#sm-t');
+  if (el) el.textContent = `${String(Math.floor(left/60000)).padStart(2,'0')}:${String(Math.floor(left/1000)%60).padStart(2,'0')}`;
+  const c = $('#sm-ring'); if (c) { const L = +c.getAttribute('stroke-dasharray'); c.setAttribute('stroke-dashoffset', L * (1 - left / Math.max(1, run.total || 1))); }
+  if (!left) { clearInterval(runTimer); run.left = 0; run.endAt = null; saveRun(); try { navigator.vibrate && navigator.vibrate([300,150,300]); } catch(e) {} sayAny("Time's up for this step. Tap Next when you're ready, or add five minutes."); study(); }
+}
+function study(first){
+  const x = tasks(loadS()).find(t => t.id === run.id); if (!x) return;
+  const steps = plan(x), last = run.i >= steps.length, st = steps[run.i];
+  let box = $('#sm'); if (!box) { box = document.createElement('div'); box.id = 'sm'; document.body.appendChild(box); }
+  box.style.cssText = 'position:fixed;inset:0;z-index:65;overflow:auto;padding:max(20px,env(safe-area-inset-top)) 18px 30px;background:radial-gradient(900px 700px at 20% 0%,#ff5aa8 0%,transparent 60%),radial-gradient(900px 800px at 100% 60%,#c2187a 0%,transparent 60%),#3a0a26';
+  const words = (x.memorise || []);
+  const kw = words.length ? `<div class="card" style="margin-top:14px"><h3><span class="ic">🔑</span>Keywords for this topic<span class="sub">say each one out loud</span></h3><div class="chips">${words.map(w => `<span class="chip">${esc(w)}</span>`).join('')}</div></div>` : '';
+  const head = `<div class="flex" style="justify-content:space-between;align-items:flex-start;margin-bottom:14px"><div><div class="mute">${esc(sname(x.subject))} · ${esc(t12(x.start))} · ${x.mins} min</div><h2 style="margin:4px 0 0;font-size:30px;letter-spacing:-.02em">${esc(x.title)}</h2></div><button class="btn" data-a="smclose">Close</button></div>
+    <div class="flex" style="gap:6px;margin-bottom:16px">${steps.map((s, i) => `<span style="flex:1;height:8px;border-radius:9px;background:${i < run.i ? '#fff' : i === run.i ? 'rgba(255,255,255,.6)' : 'rgba(255,255,255,.18)'}"></span>`).join('')}<span style="flex:1;height:8px;border-radius:9px;background:${last ? 'rgba(255,255,255,.6)' : 'rgba(255,255,255,.18)'}"></span></div>`;
+  if (last) {
+    const n = x.questions || 10;
+    box.innerHTML = `<div style="max-width:760px;margin:0 auto">${head}<div class="card"><h3><span class="ic">🎯</span>Check yourself</h3>
+      ${x.criteria ? `<p style="margin:0 0 14px">${esc(x.criteria)}</p>` : ''}
+      ${x.tid ? `<p class="mute" style="margin:0 0 10px">How many of the ${n} questions did you get right? This goes into your Command Centre and decides the topic's colour.</p>
+        <div class="flex" style="gap:10px;flex-wrap:wrap"><input id="sm-score" type="number" inputmode="numeric" min="0" max="${n}" placeholder="0" style="width:110px;font:700 28px ui-rounded,system-ui;padding:10px 14px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.14);color:#fff"><span style="font-size:22px">/ ${n}</span><button class="btn pri" data-a="smscore" data-n="${n}">Save result</button></div>
+        <div id="sm-res" style="margin-top:14px"></div>` : `<p class="mute" style="margin:0 0 10px">${x.kind === 'paper' ? 'Log your mark in the Command Centre under Past papers.' : 'Well done for getting through it.'}</p>`}
+      <div class="acts" style="margin-top:18px"><button class="btn${x.tid ? '' : ' pri'}" data-a="smfinish">Finish session ✓</button><button class="btn" data-a="smback">← Back a step</button></div></div>${kw}</div>`;
+    return;
+  }
+  const running = !!run.endAt, left = running ? Math.max(0, run.endAt - Date.now()) : run.left;
+  run.total = st.mins * 60000;
+  const r = 70, C = 2*Math.PI*r;
+  const qs = st.type === 'questions' || st.type === 'paper' || st.type === 'setup' || st.type === 'mark';
+  const P = loadP(), my = (P.links || {})[x.subject];
+  const ask = `Give me ${x.questions || 10} MATSEC SEC ${D.subjects[x.subject]?.name || ''} exam-style questions on "${x.title}"${x.topic && x.topic !== x.title ? ` (topic: ${x.topic})` : ''}, from easy to exam level. Ask them one at a time and wait for my answer. Then mark each answer like a MATSEC examiner, show the model answer, and explain what I missed.${words.length ? ' Make me use these keywords: ' + words.join(', ') + '.' : ''} At the end, give me my score out of ${x.questions || 10}.`;
+  box.innerHTML = `<div style="max-width:760px;margin:0 auto">${head}
+    <div class="card"><div class="mute" style="font-size:14px">Step ${run.i + 1} of ${steps.length} · ${st.mins} min</div>
+      <h2 style="margin:6px 0 10px;font-size:26px;line-height:1.2">${st.icon} ${esc(st.text)}</h2>
+      <p style="margin:0 0 16px;color:var(--soft)">${esc(st.how)}</p>
+      <div class="flex" style="flex-wrap:wrap;gap:22px"><svg viewBox="0 0 160 160" style="width:150px;height:150px;flex:none"><circle cx="80" cy="80" r="${r}" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="12"/><circle id="sm-ring" cx="80" cy="80" r="${r}" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - left / run.total)}" transform="rotate(-90 80 80)"/></svg>
+        <div><div id="sm-t" style="font:700 52px ui-rounded,system-ui;font-variant-numeric:tabular-nums">${String(Math.floor(left/60000)).padStart(2,'0')}:${String(Math.floor(left/1000)%60).padStart(2,'0')}</div>
+          <div class="acts" style="margin-top:10px">${running ? '<button class="btn" data-a="smpause">⏸ Pause</button>' : `<button class="btn pri" data-a="smstart">▶︎ ${left === run.total ? 'Start step' : 'Continue'}</button>`}<button class="btn" data-a="smplus">+5 min</button></div></div></div>
+      ${qs ? `<div class="acts" style="margin-top:18px;flex-wrap:wrap">
+        ${st.type === 'questions' ? `<a class="btn pri" style="text-decoration:none" href="https://claude.ai/new?q=${encodeURIComponent(ask)}" target="_blank" rel="noopener">✨ Questions from Claude</a>` : ''}
+        <a class="btn" style="text-decoration:none" href="${LINKS.papers}" target="_blank" rel="noopener">📄 MATSEC past papers</a>
+        <a class="btn" style="text-decoration:none" href="${LINKS.schemes}" target="_blank" rel="noopener">✅ Marking schemes</a>
+        ${my ? `<a class="btn" style="text-decoration:none" href="${esc(my)}" target="_blank" rel="noopener">🔗 My IGCSE / extra link</a><button class="btn" data-a="smlink">✏️</button>` : `<button class="btn" data-a="smlink">🔗 Add my IGCSE link</button>`}
+      </div>${st.type === 'questions' ? '<p class="mute" style="font-size:13px;margin:10px 0 0">✨ opens Claude with your topic and keywords ready. It asks you questions one by one and marks your answers.</p>' : ''}` : ''}
+      <div class="acts" style="margin-top:20px"><button class="btn pri" data-a="smnext">${run.i === steps.length - 1 ? 'Done → check yourself' : 'Done → next step'}</button>${run.i ? '<button class="btn" data-a="smback">← Back</button>' : ''}</div>
+      ${run.i + 1 < steps.length ? `<p class="mute" style="font-size:14px;margin:14px 0 0">Next: ${steps[run.i + 1].icon} ${esc(steps[run.i + 1].text)} (${steps[run.i + 1].mins} min)</p>` : ''}
+    </div>
+    ${x.objectives && x.objectives.length && run.i === 0 ? `<div class="card" style="margin-top:14px"><h3><span class="ic">🎯</span>By the end you can</h3>${x.objectives.map(o => `<div style="margin:4px 0">• ${esc(o)}</div>`).join('')}${x.open ? `<p class="mute" style="margin:10px 0 0;font-size:14px">You need: ${esc(x.open)}</p>` : ''}</div>` : ''}
+    ${['read','write','memo','recall','study'].includes(st.type) ? kw : ''}</div>`;
+  if (first && !running) {} 
+}
+function saveScore(n){
+  const v = +($('#sm-score') || {}).value; if (!(v >= 0) || v > n || $('#sm-score').value === '') { alert(`Type a number from 0 to ${n}.`); return; }
+  const x = tasks(loadS()).find(t => t.id === run.id), score = Math.round(v / n * 100), S = loadS();
+  const t = Object.assign({rag: 'RED', tests: []}, S.t[x.tid]); t.tests = [...(t.tests || []), {d: today(), score}];
+  const l2 = t.tests.slice(-2);
+  if (l2.length === 2 && l2.every(q => q.score >= 85)) t.rag = 'GREEN'; else if (t.rag === 'RED') t.rag = 'AMBER';
+  S.t[x.tid] = t; saveS(S);
+  const msg = t.rag === 'GREEN' ? `🟢 ${score}%. This topic is now GREEN. Amazing!` : score >= 70 ? `🟠 ${score}%. Good! Get 85% or more twice and it turns GREEN.` : `🟠 ${score}%. Not there yet. Redo your wrong answers and test again soon.`;
+  $('#sm-res').innerHTML = `<div style="font-size:20px;font-weight:700">${msg}</div>`;
+  sayAny(msg.replace(/[🟢🟠]/g, '').replace('%', ' percent'));
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b || !b.dataset.a.startsWith('sm')) return;
+  const a = b.dataset.a;
+  if (a === 'smgo') { const P = loadP(); if (!(P.run && P.run.id === b.dataset.id)) { P.run = null; saveP(P); } startSession(b.dataset.id); return; }
+  if (!run) return;
+  const x = tasks(loadS()).find(t => t.id === run.id), steps = plan(x);
+  if (a === 'smstart') stepGo(run.left === steps[run.i].mins * 60000);
+  else if (a === 'smpause') { run.left = Math.max(0, run.endAt - Date.now()); run.endAt = null; clearInterval(runTimer); saveRun(); study(); }
+  else if (a === 'smplus') { if (run.endAt) run.endAt += 300000; else run.left += 300000; steps[run.i] && (steps[run.i].mins += 5); saveRun(); study(); }
+  else if (a === 'smnext' || a === 'smback') { clearInterval(runTimer); run.i = Math.max(0, run.i + (a === 'smnext' ? 1 : -1)); run.endAt = null; run.left = run.i < steps.length ? steps[run.i].mins * 60000 : 0; saveRun(); study(); if (a === 'smnext') sayAny(run.i < steps.length ? `Next: ${steps[run.i].text}. ${steps[run.i].mins} minutes. Tap start when you're ready.` : 'Last part. Check yourself and save your score.'); }
+  else if (a === 'smscore') saveScore(+b.dataset.n);
+  else if (a === 'smlink') { const P = loadP(); P.links = P.links || {}; const u = prompt(`Paste a link for ${sname(x.subject)} practice (for example an IGCSE past paper site):`, P.links[x.subject] || 'https://'); if (u !== null) { if (/^https?:\/\/\S+\.\S+/.test(u.trim())) P.links[x.subject] = u.trim(); else if (!u.trim()) delete P.links[x.subject]; else { alert('That does not look like a link. It should start with https://'); return; } saveP(P); study(); } }
+  else if (a === 'smfinish') { clearInterval(runTimer); setDone(run.id, true); const P = loadP(); P.run = null; saveP(P); run = null; $('#sm').remove(); sayAny('Session done. Well done, Angelina!'); }
+  else if (a === 'smclose') { if (run.endAt) { run.left = Math.max(0, run.endAt - Date.now()); run.endAt = null; } clearInterval(runTimer); saveRun(); run = null; $('#sm').remove(); render(); }
+});
 
 bubbles();
 fetch('data.json').then(r => r.json()).then(d => { D = d; render(); intro(); }).catch(() => { $('#i-sub').textContent = 'Could not load your plan. Check your internet once, then reopen.'; });
