@@ -106,7 +106,8 @@ a{color:#fff}
 <div id="intro">
   <h1 id="i-hi">Good morning,<br><span>Angelina</span></h1>
   <p id="i-sub">Loading your day…</p>
-  <div class="row"><button class="btn pri" id="i-go">Let's go ✨</button><button class="btn" id="i-say">🔊 Read my day</button></div>
+  <div class="row"><button class="btn pri" id="i-go">🔊 Let's go ✨</button><button class="btn" id="i-quiet">Skip</button></div>
+  <p style="font-size:15px;margin-top:22px;opacity:.75">Tap anywhere to hear your day</p>
 </div>
 
 <main id="app"></main>
@@ -394,10 +395,10 @@ function intro(){
   $('#i-hi').innerHTML = `${greet()},<br><span>${NAME}</span>`;
   $('#i-sub').textContent = (left > 0 ? `${left} ${left === 1 ? 'day' : 'days'} to mocks` : left === 0 ? 'Mocks start today' : 'Mocks are on') + (n ? ` · ${n - done} ${n - done === 1 ? 'session' : 'sessions'} today` : ' · rest day');
   el.classList.remove('out');
-  clearTimeout(intro.t); intro.t = setTimeout(() => el.classList.add('out'), 4500);
+  clearTimeout(intro.t); intro.t = setTimeout(() => el.classList.add('out'), 30000);
 }
-$('#i-go').onclick = () => $('#intro').classList.add('out');
-$('#i-say').onclick = () => { clearTimeout(intro.t); speak(); };
+// iPads only allow sound after a tap, so any tap on the welcome screen reads your day aloud
+$('#intro').onclick = e => { if (e.target.closest('#i-quiet')) { $('#intro').classList.add('out'); return; } clearTimeout(intro.t); speak(); setTimeout(() => $('#intro').classList.add('out'), 1200); };
 
 // show the greeting again when you come back after a while
 let hid = 0;
