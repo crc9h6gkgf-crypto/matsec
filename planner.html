@@ -140,6 +140,7 @@ const saveS = S => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch(
 const loadP = () => { try { return JSON.parse(localStorage.getItem(LP)) || {known:{}}; } catch(e) { return {known:{}}; } };
 const saveP = P => { try { localStorage.setItem(LP, JSON.stringify(P)); } catch(e) {} };
 
+const loOf = x => { const tp = x.tid && D.topics.find(t => t.id === x.tid); return tp && tp.lo ? `${tp.lo} · ${tp.topic}` : ''; };
 const sname = k => D.subjects[k]?.name || NAMES[k] || k;
 const mocks = S => (S.cfg.main && S.cfg.main.mocks) || D.meta.mocks;
 function tasks(S){
@@ -213,7 +214,7 @@ function render(){
       <h3><span class="ic">📚</span>Today<span class="sub">${Math.round(mins/6)/10} h planned</span></h3>
       ${list.length ? list.map(x => `<div class="sess ${x.done ? 'done' : ''} ${nowS && x.id === nowS.id && !x.done ? 'now' : ''}">
         <label class="t" title="Tap to change the time">${esc(t12(x.start))}<input type="time" class="tin" data-id="${esc(x.id)}" value="${esc(x.start)}"></label><span class="dot" style="background:${D.subjects[x.subject]?.color || '#fff'}"></span>
-        <div class="bd"><div class="nm">${esc(sname(x.subject))}${x.extra ? '<span class="tag">EXTRA</span>' : ''}${nowS && x.id === nowS.id && !x.done ? '<span class="tag">NEXT</span>' : ''}</div><div class="tp">${esc(x.title)}</div></div>
+        <div class="bd"><div class="nm">${esc(sname(x.subject))}${x.extra ? '<span class="tag">EXTRA</span>' : ''}${nowS && x.id === nowS.id && !x.done ? '<span class="tag">NEXT</span>' : ''}</div>${loOf(x) ? `<div class="tp" style="color:#fff;opacity:.85;font-weight:600">${esc(loOf(x))}</div>` : ''}<div class="tp">${esc(x.title)}</div></div>
         ${x.done ? '' : `<button class="btn ${nowS && x.id === nowS.id ? 'pri' : ''}" style="padding:9px 16px;font-size:15px" data-a="smgo" data-id="${esc(x.id)}">${(loadP().run || {}).id === x.id ? '▶︎ Continue' : '▶︎ Start'}</button>`}<button class="tick" data-a="tick" data-id="${esc(x.id)}" aria-label="${x.done ? 'Mark not done' : 'Mark done'}">${x.done ? '✓' : ''}</button></div>`).join('')
       : `<div class="empty">${D.meta.off[t] ? esc(D.meta.off[t]) + ' 🎄' : 'Nothing planned today. Rest and recharge 💗'}</div>`}
     </div>
@@ -226,6 +227,7 @@ function render(){
       <p class="mute" style="font-size:13px;margin:12px 0 0">Keep this screen open while it runs. Phone away, notes open 📖</p>
     </div>
 
+    ${targetCards(t)}
     <div class="card s8">
       <h3><span class="ic">🗓️</span>This week</h3>
       <div class="week">${week.map(w => `<div class="day ${w.d === t ? 'today' : ''}"><div class="wd">${parse(w.d).toLocaleDateString('en-GB', {weekday:'short'})}</div><div class="dn">${parse(w.d).getDate()}</div><div class="bar"><b style="width:${w.n ? Math.round(w.done/w.n*100) : 0}%"></b></div><div class="n">${w.n ? w.done + '/' + w.n : w.d < D.meta.start ? '–' : 'rest'}</div></div>`).join('')}</div>
@@ -245,8 +247,8 @@ function render(){
 
     ${extraCards(all, t)}
     <div class="card s12">
-      <h3><span class="ic">🎯</span>My subjects<span class="sub">sessions done · topics red / amber / green</span></h3>
-      <div class="subs">${subs.map(s => `<div class="subj"><div class="nm"><span class="dot" style="width:10px;height:10px;border-radius:50%;background:${s.color}"></span>${esc(s.name)}</div>
+      <h3><span class="ic">🎯</span>My subjects<span class="sub">tap a subject for its MATSEC learning objectives · sessions done · topics red / amber / green</span></h3>
+      <div class="subs">${subs.map(s => `<div class="subj" data-a="los" data-k="${s.k}" style="cursor:pointer"><div class="nm"><span class="dot" style="width:10px;height:10px;border-radius:50%;background:${s.color}"></span>${esc(s.name)}</div>
         <div class="bar"><b style="width:${s.n ? Math.round(s.done/s.n*100) : 0}%"></b></div><div class="meta">${s.done} of ${s.n} sessions</div>
         <div class="rag"><span>🔴 ${s.r.RED}</span><span>🟠 ${s.r.AMBER}</span><span>🟢 ${s.r.GREEN}</span></div></div>`).join('')}</div>
     </div>
@@ -459,11 +461,11 @@ function study(first){
   box.style.cssText = 'position:fixed;inset:0;z-index:65;overflow:auto;padding:max(20px,env(safe-area-inset-top)) 18px 30px;background:radial-gradient(900px 700px at 20% 0%,#ff5aa8 0%,transparent 60%),radial-gradient(900px 800px at 100% 60%,#c2187a 0%,transparent 60%),#3a0a26';
   const words = (x.memorise || []);
   const kw = words.length ? `<div class="card" style="margin-top:14px"><h3><span class="ic">🔑</span>Keywords for this topic<span class="sub">say each one out loud</span></h3><div class="chips">${words.map(w => `<span class="chip">${esc(w)}</span>`).join('')}</div></div>` : '';
-  const head = `<div class="flex" style="justify-content:space-between;align-items:flex-start;margin-bottom:14px"><div><div class="mute">${esc(sname(x.subject))} · ${esc(t12(x.start))} · ${x.mins} min</div><h2 style="margin:4px 0 0;font-size:30px;letter-spacing:-.02em">${esc(x.title)}</h2></div><button class="btn" data-a="smclose">Close</button></div>
+  const head = `<div class="flex" style="justify-content:space-between;align-items:flex-start;margin-bottom:14px"><div><div class="mute">${esc(sname(x.subject))}${loOf(x) ? ' · ' + esc(loOf(x)) : ''} · ${esc(t12(x.start))} · ${x.mins} min</div><h2 style="margin:4px 0 0;font-size:30px;letter-spacing:-.02em">${esc(x.title)}</h2></div><button class="btn" data-a="smclose">Close</button></div>
     <div class="flex" style="gap:6px;margin-bottom:16px">${steps.map((s, i) => `<span style="flex:1;height:8px;border-radius:9px;background:${i < run.i ? '#fff' : i === run.i ? 'rgba(255,255,255,.6)' : 'rgba(255,255,255,.18)'}"></span>`).join('')}<span style="flex:1;height:8px;border-radius:9px;background:${last ? 'rgba(255,255,255,.6)' : 'rgba(255,255,255,.18)'}"></span></div>`;
   if (last) {
     const n = x.questions || 10;
-    box.innerHTML = `<div style="max-width:760px;margin:0 auto">${head}<div class="card"><h3><span class="ic">🎯</span>Check yourself</h3>
+    box.innerHTML = `<div style="max-width:760px;margin:0 auto">${head}${critCard(x, true)}<div class="card"><h3><span class="ic">🎯</span>Check yourself</h3>
       ${x.criteria ? `<p style="margin:0 0 14px">${esc(x.criteria)}</p>` : ''}
       ${x.tid ? `<p class="mute" style="margin:0 0 10px">How many of the ${n} questions did you get right? This goes into your Command Centre and decides the topic's colour.</p>
         <div class="flex" style="gap:10px;flex-wrap:wrap"><input id="sm-score" type="number" inputmode="numeric" min="0" max="${n}" placeholder="0" style="width:110px;font:700 28px ui-rounded,system-ui;padding:10px 14px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.14);color:#fff"><span style="font-size:22px">/ ${n}</span><button class="btn pri" data-a="smscore" data-n="${n}">Save result</button></div>
@@ -476,7 +478,9 @@ function study(first){
   const r = 70, C = 2*Math.PI*r;
   const qs = st.type === 'questions' || st.type === 'paper' || st.type === 'setup' || st.type === 'mark';
   const P = loadP(), my = (P.links || {})[x.subject];
-  const ask = `Give me ${x.questions || 10} MATSEC SEC ${D.subjects[x.subject]?.name || ''} exam-style questions on "${x.title}"${x.topic && x.topic !== x.title ? ` (topic: ${x.topic})` : ''}, from easy to exam level. Ask them one at a time and wait for my answer. Then mark each answer like a MATSEC examiner, show the model answer, and explain what I missed.${words.length ? ' Make me use these keywords: ' + words.join(', ') + '.' : ''} At the end, give me my score out of ${x.questions || 10}.`;
+  const cl = critList(x).slice(0, 14).map(c => `${c.code} ${c.text}`).join('; ');
+  const ask0 = `Give me ${x.questions || 10} MATSEC SEC ${D.subjects[x.subject]?.name || ''} exam-style questions on "${x.title}"${x.topic && x.topic !== x.title ? ` (topic: ${x.topic})` : ''}, from easy to exam level. Ask them one at a time and wait for my answer. Then mark each answer like a MATSEC examiner, show the model answer, and explain what I missed.${words.length ? ' Make me use these keywords: ' + words.join(', ') + '.' : ''} At the end, give me my score out of ${x.questions || 10}.`;
+  const ask = cl ? ask0 + ` Base the questions on these MATSEC syllabus assessment criteria (Level 1 = basic, Level 3 = hardest), with more Level 2 and 3 questions: ${cl}` : ask0;
   box.innerHTML = `<div style="max-width:760px;margin:0 auto">${head}
     <div class="card"><div class="mute" style="font-size:14px">Step ${run.i + 1} of ${steps.length} · ${st.mins} min</div>
       <h2 style="margin:6px 0 10px;font-size:26px;line-height:1.2">${st.icon} ${esc(st.text)}</h2>
@@ -493,6 +497,7 @@ function study(first){
       <div class="acts" style="margin-top:20px"><button class="btn pri" data-a="smnext">${run.i === steps.length - 1 ? 'Done → check yourself' : 'Done → next step'}</button>${run.i ? '<button class="btn" data-a="smback">← Back</button>' : ''}</div>
       ${run.i + 1 < steps.length ? `<p class="mute" style="font-size:14px;margin:14px 0 0">Next: ${steps[run.i + 1].icon} ${esc(steps[run.i + 1].text)} (${steps[run.i + 1].mins} min)</p>` : ''}
     </div>
+    ${run.i === 0 ? critCard(x) : ''}
     ${x.objectives && x.objectives.length && run.i === 0 ? `<div class="card" style="margin-top:14px"><h3><span class="ic">🎯</span>By the end you can</h3>${x.objectives.map(o => `<div style="margin:4px 0">• ${esc(o)}</div>`).join('')}${x.open ? `<p class="mute" style="margin:10px 0 0;font-size:14px">You need: ${esc(x.open)}</p>` : ''}</div>` : ''}
     ${st.type === 'log' || st.type === 'mark' ? mistakeForm() : ''}${['read','write','memo','recall','study'].includes(st.type) ? kw : ''}</div>`;
   if (first && !running) {} 
@@ -534,11 +539,12 @@ function fullScript(){
     let s = `${greet()}, ${NAME}. `;
     s += n ? (open.length ? `Today you finished ${done} of ${n} sessions. ${open.length} ${open.length === 1 ? 'is' : 'are'} left, and you can move ${open.length === 1 ? 'it' : 'them'} to a free slot with one tap. ` : `You finished all ${n} sessions today. I'm so proud of you! `) : 'Today was a rest day. ';
     const tm = firstTomorrow(); if (tm) s += `Tomorrow you start at ${t12(tm.start)} with ${sname(tm.subject)}: ${tm.title}. `;
+    const T = targets(today()); s += T.c.left ? `Your 3-day check has ${T.c.left} ${T.c.left === 1 ? 'target' : 'targets'} left and ends ${T.c.daysLeft === 1 ? 'tomorrow' : 'in ' + T.c.daysLeft + ' days'}. ` : '';
     return s + (left > 0 ? `${left} ${left === 1 ? 'day' : 'days'} to mocks. ` : '') + 'Sleep well!';
   }
   let s = dayScript(list, left, done, n, open);
   if (md) s += ` You also have ${md} ${md === 1 ? 'mistake' : 'mistakes'} to redo today.`;
-  return s;
+  return s + ' ' + targetScript();
 }
 function nextFree(from, mins){
   const all = tasks(loadS()), t = today(), now = nowMin();
@@ -665,8 +671,125 @@ document.addEventListener('click', e => {
   else if (a === 'mkadd') { const x = run && tasks(loadS()).find(t => t.id === run.id); if (x) addMistake(x); }
 });
 
+
+// ---------- Subject by MATSEC learning objectives ----------
+function loPanel(k){
+  const S = loadS(), all = tasks(S), t = today(), tps = D.topics.filter(x => x.subject === k);
+  const los = []; for (const tp of tps) { let g = los.find(l => l.lo === tp.lo); if (!g) los.push(g = {lo: tp.lo, topic: tp.topic, items: []}); g.items.push(tp); }
+  const dot = r => r === 'GREEN' ? '🟢' : r === 'AMBER' ? '🟠' : '🔴';
+  overlay(`<h3><span class="ic">🎯</span>${esc(D.subjects[k].name)}: MATSEC learning objectives<button class="btn" style="margin-left:auto;padding:8px 16px" data-a="ovclose">Close</button></h3>
+    <p class="mute" style="margin:0 0 12px;font-size:14px">Your plan follows these in order. 🔴 not tested yet · 🟠 tested once · 🟢 passed twice with 85%+</p>
+    ${''}${los.map(g => { const rs = g.items.map(tp => (S.t[tp.id] || {}).rag || 'RED'), pct = Math.round(rs.reduce((a, r) => a + (r === 'GREEN' ? 1 : r === 'AMBER' ? .5 : 0), 0) / rs.length * 100);
+      return `<div class="sess" style="display:block;margin-bottom:12px"><div class="flex" style="justify-content:space-between"><div class="nm" style="font-size:17px">${esc(g.lo)} · ${esc(g.topic)}</div><div class="mute" style="font-size:13px">${pct}%</div></div>
+        <div class="bar" style="margin:8px 0 10px"><b style="width:${pct}%"></b></div>
+        ${g.items.map(tp => { const st = S.t[tp.id] || {}, lt = (st.tests || []).slice(-1)[0], ss = all.filter(x => x.tid === tp.id && !x.gone).sort((a, b) => a.date.localeCompare(b.date)), nx = ss.find(x => !x.done);
+          return `<div style="display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-top:1px solid rgba(255,255,255,.12)"><span>${dot(st.rag || 'RED')}</span><div style="flex:1"><div>${esc(tp.sub)}</div><div class="tp">${lt ? 'Last test ' + lt.score + '%' : 'Not tested yet'}${nx ? ' · next: ' + esc(parse(nx.date).toLocaleDateString('en-GB', {weekday:'short', day:'numeric', month:'short'})) + ' ' + esc(t12(nx.start)) : ss.length ? ' · all sessions done ✓' : ''}</div></div></div>`; }).join('')}</div>`; }).join('')}${syllabusLO(k)}`);
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-a="los"]'); if (b) loPanel(b.dataset.k); });
+
+
+// ---------- MATSEC syllabus criteria checklists ----------
+let SY = null; const SYC = {};
+function sycFor(sub){ if (!SY || !SY.syllabus[sub]) return {}; if (!SYC[sub]) { const m = {}; for (const [lo, d] of Object.entries(SY.syllabus[sub])) for (const c of d.crit) m[c.code] = Object.assign({lo: +lo}, c); SYC[sub] = m; } return SYC[sub]; }
+function critList(x){ if (!SY || !x.tid) return []; const m = sycFor(x.subject); return (SY.map[x.tid] || []).map(c => m[c]).filter(Boolean); }
+const ticked = (sub, code) => !!(((loadP().crit || {})[sub] || {})[code]);
+const lvChip = l => `<span style="flex:none;font-size:11px;font-weight:800;padding:3px 7px;border-radius:8px;background:${l === 3 ? '#fff' : l === 2 ? 'rgba(255,255,255,.55)' : 'rgba(255,255,255,.25)'};color:${l === 1 ? '#fff' : '#7a0f4f'}">L${l}</span>`;
+function critRows(sub, list){
+  return list.map(c => { const on = ticked(sub, c.code); return `<button data-a="crit" data-s="${esc(sub)}" data-c="${esc(c.code)}" style="display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;padding:9px 4px;border-top:1px solid rgba(255,255,255,.12)">
+    <span style="flex:none;width:24px;height:24px;border-radius:7px;border:2px solid #fff;display:grid;place-items:center;font-weight:900;${on ? 'background:#fff;color:#c2187a' : ''}">${on ? '✓' : ''}</span>${lvChip(c.level)}
+    <span style="flex:1;${on ? 'opacity:.6' : ''}"><b style="font-variant-numeric:tabular-nums">${esc(c.code)}</b> ${esc(c.text)}</span></button>`; }).join('');
+}
+function critCard(x, end){
+  const list = critList(x); if (!list.length) return '';
+  const done = list.filter(c => ticked(x.subject, c.code)).length, los = [...new Set(list.map(c => c.lo))];
+  const big = list.length > 18;
+  const body = big ? los.map(lo => { const l = list.filter(c => c.lo === lo), d = SY.syllabus[x.subject][lo]; return `<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700">LO${lo}${d.focus ? ' · ' + esc(d.focus) : ''} <span class="mute" style="font-weight:500">(${l.filter(c => ticked(x.subject, c.code)).length}/${l.length})</span></summary>${critRows(x.subject, l)}</details>`; }).join('') : critRows(x.subject, list);
+  return `<div class="card" style="margin-top:14px"><h3><span class="ic">📋</span>${end ? 'Tick what you can do now' : 'MATSEC syllabus for this session'}<span class="sub">${done}/${list.length} ticked</span></h3>
+    <p class="mute" style="margin:0 0 6px;font-size:14px">${end ? 'Only tick a criterion if you can do it with your notes closed.' : 'These are the exact assessment criteria from your 2027 syllabus. L1 is basic, L3 is the hardest. Aim for grades 1–2 by mastering L2 and L3.'}</p>${body}</div>`;
+}
+function syllabusLO(k){
+  if (!SY || !SY.syllabus[k]) return '';
+  const planned = SY.planned[k] || [];
+  return `<h3 style="margin-top:18px"><span class="ic">📋</span>Full MATSEC syllabus<span class="sub">tick what you can do</span></h3>` + Object.entries(SY.syllabus[k]).map(([lo, d]) => { const l = d.crit.map(c => Object.assign({lo: +lo}, c)), n = l.filter(c => ticked(k, c.code)).length;
+    return `<details class="sess" style="display:block;margin-bottom:10px"><summary style="cursor:pointer"><span class="nm">LO${lo}${d.focus ? ' · ' + esc(d.focus) : ''}</span> <span class="mute" style="font-size:13px">${n}/${l.length}</span>${planned.includes(+lo) ? '' : ' <span class="tag" style="background:#ffd166;color:#5a2a00">NOT IN PLAN YET</span>'}
+      ${d.statement ? `<div class="tp" style="margin-top:4px">${esc(d.statement)}</div>` : ''}<div class="bar" style="margin-top:8px"><b style="width:${l.length ? Math.round(n / l.length * 100) : 0}%"></b></div></summary>${critRows(k, l)}</details>`; }).join('');
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-a="crit"]'); if (!b) return;
+  const P = loadP(); P.crit = P.crit || {}; const m = P.crit[b.dataset.s] = P.crit[b.dataset.s] || {};
+  if (m[b.dataset.c]) delete m[b.dataset.c]; else m[b.dataset.c] = today(); saveP(P);
+  const on = !!m[b.dataset.c], box = b.firstElementChild; box.textContent = on ? '✓' : ''; box.style.background = on ? '#fff' : ''; box.style.color = on ? '#c2187a' : ''; b.lastElementChild.style.opacity = on ? '.6' : '';
+});
+
+
+// ---------- 3-day and weekly targets: tasks for today, reminders ----------
+const ORDER = ['econ','maths','phys','elit','malt','span','rel','elang','graph'];
+const mondayOf = d => { const x = parse(d), w = (x.getDay() + 6) % 7; return addDays(d, -w); };
+function targets(t){
+  const S = loadS(), n = Math.max(0, Math.floor(diff(D.meta.start, t) / 3)), ck = 'c' + n, from = addDays(D.meta.start, n * 3), to = addDays(from, 2);
+  const tick3 = S.td[ck] || {}, wk = mondayOf(t), wend = addDays(wk, 6), tickW = ((S.wk[wk] || {}).targets) || {};
+  const it3 = [], itW = [];
+  for (const k of ORDER) { (D.threeDay[k] || []).forEach((txt, i) => it3.push({k, i, id: k + '_' + i, txt, on: !!tick3[k + '_' + i]})); ((D.weekly[k] || [[]])[0] || []).forEach((txt, i) => itW.push({k, i, id: k + '_' + i, txt, on: !!tickW[k + '_' + i]})); }
+  const dl3 = diff(t, to) + 1, dlW = diff(t, wend) + 1;
+  const open3 = it3.filter(x => !x.on), openW = itW.filter(x => !x.on);
+  // today's share: spread what's left evenly over the days left, one subject at a time (most important first)
+  // today's share: a small, doable amount. Subjects you study today come first, then Economics (top priority)
+  const todaySubs = new Set(onDate(tasks(S), t).map(x => x.subject));
+  const reduced = k => D.weekly[k] && D.weekly[k][1] && D.weekly[k][1][1] && D.weekly[k][1][1] !== '—';
+  const pick = (open, days, max, weekly) => {
+    const ok = open.filter(x => !(weekly && reduced(x.k) && /\b[23] (timed )?past papers|3 extract/i.test(x.txt)));
+    const n = Math.min(max, Math.ceil(ok.length / Math.max(1, days)));
+    const rank = x => (todaySubs.has(x.k) ? 0 : 10) + ORDER.indexOf(x.k);
+    const out = [], used = new Set();
+    for (const x of [...ok].sort((a, b) => rank(a) - rank(b))) { if (out.length >= n) break; if (!used.has(x.k)) { out.push(x); used.add(x.k); } }
+    return out;
+  };
+  return {c: {key: ck, n: n + 1, from, to, items: it3, left: open3.length, daysLeft: dl3, today: pick(open3, dl3, 3)}, w: {key: wk, from: wk, to: wend, items: itW, left: openW.length, daysLeft: dlW, today: pick(openW, dlW, 1, true)}};
+}
+function tRow(x, kind, key){
+  return `<button data-a="tgt" data-kind="${kind}" data-key="${esc(key)}" data-id="${esc(x.id)}" style="display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:8px 2px">
+    <span style="flex:none;width:26px;height:26px;border-radius:50%;border:2px solid #fff;display:grid;place-items:center;font-weight:900;${x.on ? 'background:#fff;color:#c2187a' : ''}">${x.on ? '✓' : ''}</span>
+    <span style="flex:1;${x.on ? 'opacity:.55;text-decoration:line-through' : ''}"><b>${esc(sname(x.k))}:</b> ${esc(x.txt)}</span></button>`;
+}
+function targetCards(t){
+  if (!D.threeDay) return '';
+  const T = targets(t), c = T.c, w = T.w, when = d => d === 1 ? 'ends today' : d === 2 ? 'ends tomorrow' : `ends in ${d - 1} days`;
+  const list = (items, kind, key) => ORDER.filter(k => items.some(x => x.k === k)).map(k => `<details style="margin-top:6px"><summary style="cursor:pointer"><b>${esc(sname(k))}</b> <span class="mute" style="font-size:13px">${items.filter(x => x.k === k && x.on).length}/${items.filter(x => x.k === k).length}</span></summary>${items.filter(x => x.k === k).map(x => tRow(x, kind, key)).join('')}</details>`).join('');
+  return `<div class="card s12"><h3><span class="ic">✅</span>Today's tasks<span class="sub">from your 3-day and weekly targets</span></h3>
+    ${c.today.length || w.today.length ? `${c.today.length ? `<div class="mute" style="font-size:13px;margin-top:4px">FROM YOUR 3-DAY LIST</div>${c.today.map(x => tRow(x, 'td', c.key)).join('')}` : ''}
+      ${w.today.length ? `<div class="mute" style="font-size:13px;margin-top:10px">FROM THIS WEEK'S LIST</div>${w.today.map(x => tRow(x, 'wk', w.key)).join('')}` : ''}` : '<div class="empty">All your 3-day and weekly targets are done. Amazing! 💗</div>'}
+    <p class="mute" style="font-size:13px;margin:10px 0 0">These are spread so you finish each list on time. Tick them when done, and new ones appear as you go.</p></div>
+  <div class="card s6"><h3><span class="ic">🔁</span>3-day check ${c.n}<span class="sub">${when(c.daysLeft)}</span></h3>
+    <div class="mute" style="font-size:14px">${esc(fmt(c.from, {day:'numeric', month:'short'}))} – ${esc(fmt(c.to, {day:'numeric', month:'short'}))} · ${c.items.length - c.left}/${c.items.length} done</div>
+    <div class="bar" style="margin:8px 0"><b style="width:${Math.round((c.items.length - c.left) / c.items.length * 100)}%"></b></div>${list(c.items, 'td', c.key)}</div>
+  <div class="card s6"><h3><span class="ic">📆</span>Weekly targets<span class="sub">${when(w.daysLeft)}</span></h3>
+    <div class="mute" style="font-size:14px">Week of ${esc(fmt(w.from, {day:'numeric', month:'short'}))} · ${w.items.length - w.left}/${w.items.length} done</div>
+    <div class="bar" style="margin:8px 0"><b style="width:${Math.round((w.items.length - w.left) / w.items.length * 100)}%"></b></div>${list(w.items, 'wk', w.key)}
+    <p class="mute" style="font-size:13px;margin:10px 0 0">Your plan changes some of these so Economics fits: ${ORDER.filter(k => D.weekly[k] && D.weekly[k][1][1] && D.weekly[k][1][1] !== '—').map(k => `<b>${esc(sname(k))}</b>: ${esc(D.weekly[k][1][0])}`).join(' · ')}</p></div>`;
+}
+function targetScript(){
+  if (!D.threeDay) return '';
+  const T = targets(today()), c = T.c, w = T.w, inD = d => d === 1 ? 'today' : d === 2 ? 'tomorrow' : `in ${d - 1} days`;
+  let s = '';
+  if (c.left) s += `Your 3-day check ends ${inD(c.daysLeft)}, and you have ${c.left} ${c.left === 1 ? 'target' : 'targets'} left. Today, do: ${c.today.map(x => `${sname(x.k)}, ${x.txt}`).join('; ')}. `;
+  else s += 'Your 3-day targets are all done. ';
+  if (w.left) s += `This week ends ${inD(w.daysLeft)}, with ${w.left} weekly ${w.left === 1 ? 'target' : 'targets'} to go. Today's weekly task: ${w.today.map(x => `${sname(x.k)}, ${x.txt}`).join('; ')}.`;
+  const up = tasks(loadS()).filter(x => !x.done && !x.gone && ['paper','review'].includes(x.kind) && x.date > today() && diff(today(), x.date) <= 3).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 2);
+  for (const x of up) { const n = diff(today(), x.date); s += ` ${n === 1 ? 'Tomorrow' : 'In ' + n + ' days'} you have ${x.kind === 'paper' ? 'a ' : ''}${x.title.replace(/^Timed /, 'timed ')} at ${t12(x.start)}.`; }
+  const ex = cfg2(loadS()).exams || {}, soon = Object.entries(ex).filter(([, d]) => d >= today() && diff(today(), d) <= 3).sort((a, b) => a[1].localeCompare(b[1]));
+  for (const [k, d] of soon) { const n = diff(today(), d); s += n === 0 ? ` Your ${sname(k)} mock is today. You've got this!` : ` In ${n} ${n === 1 ? 'day' : 'days'} you have your ${sname(k)} mock.`; }
+  return s;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-a="tgt"]'); if (!b) return;
+  const S = loadS(), id = b.dataset.id;
+  if (b.dataset.kind === 'td') { const m = S.td[b.dataset.key] = S.td[b.dataset.key] || {}; m[id] = !m[id]; }
+  else { const r = S.wk[b.dataset.key] = S.wk[b.dataset.key] || {targets: {}, audit: {}}; r.targets = r.targets || {}; r.targets[id] = !r.targets[id]; }
+  saveS(S); const y = scrollY; render(); scrollTo(0, y);
+});
+
 bubbles();
-fetch('data.json').then(r => r.json()).then(d => { D = d; render(); intro(); }).catch(() => { $('#i-sub').textContent = 'Could not load your plan. Check your internet once, then reopen.'; });
+fetch('data.json').then(r => r.json()).then(d => { D = d; render(); intro(); fetch('syllabus.json').then(r => r.json()).then(y => { SY = y; render(); }).catch(() => {}); }).catch(() => { $('#i-sub').textContent = 'Could not load your plan. Check your internet once, then reopen.'; });
 })();
 </script>
 </body>
