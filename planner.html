@@ -254,10 +254,13 @@ function render(){
 }
 
 function speak(){
-  if (!('speechSynthesis' in window)) { alert('This device cannot read aloud.'); return; }
   const {list, left, done, n} = dayInfo();
   const open = list.filter(x => !x.done);
-  let s = `${greet()}, ${NAME}. `;
+  const E = elCfg();
+  if (E.key && E.voice) { cloneSpeak(dayScript(list, left, done, n, open)); return; }
+  if (!('speechSynthesis' in window)) { alert('This device cannot read aloud.'); return; }
+  const clip = getClip();
+  let s = clip ? '' : `${greet()}, ${NAME}. `;
   s += left > 0 ? `You have ${left} ${left === 1 ? 'day' : 'days'} until your mocks. ` : left === 0 ? 'Your mocks start today. You have got this! ' : 'Your mocks are on. ';
   if (!n) s += 'There is nothing planned today. Rest well.';
   else if (!open.length) s += `You finished all ${n} sessions today. Amazing work.`;
@@ -266,7 +269,57 @@ function speak(){
   const u = new SpeechSynthesisUtterance(s); u.lang = 'en-GB';
   const v = pickVoice(); if (v) { u.voice = v; u.lang = v.lang; }
   const P = loadP(); u.rate = P.rate || 1; u.pitch = P.pitch || 1.1;
-  speechSynthesis.speak(u);
+  if (clip) { const au = new Audio(clip); au.onended = () => speechSynthesis.speak(u); au.onerror = () => speechSynthesis.speak(u); au.play().catch(() => speechSynthesis.speak(u)); }
+  else speechSynthesis.speak(u);
+}
+
+// the whole day read in your own AI voice (ElevenLabs). Key and voice id stay on this iPad only.
+const LE = 'study-planner-elevenlabs';
+const elCfg = () => { try { return JSON.parse(localStorage.getItem(LE)) || {}; } catch(e) { return {}; } };
+function dayScript(list, left, done, n, open){
+  let s = `${greet()}, ${NAME}. `;
+  s += left > 0 ? `You have ${left} ${left === 1 ? 'day' : 'days'} until your mocks. ` : left === 0 ? 'Your mocks start today. You have got this! ' : 'Your mocks are on. ';
+  if (!n) return s + 'There is nothing planned today. Rest well.';
+  if (!open.length) return s + `You finished all ${n} sessions today. Amazing work.`;
+  s += done ? `You have done ${done} of ${n} sessions. ` : `Today you have ${open.length} ${open.length === 1 ? 'session' : 'sessions'}. `;
+  return s + open.map(x => `At ${x.start}, ${sname(x.subject)}: ${x.title}.`).join(' ') + " Let's go!";
+}
+const audioCache = new Map();
+async function cloneSpeak(text, quiet){
+  const E = elCfg();
+  try {
+    let url = audioCache.get(text);
+    if (!url) {
+      const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(E.voice)}?output_format=mp3_44100_64`, {method: 'POST', headers: {'xi-api-key': E.key, 'Content-Type': 'application/json', 'Accept': 'audio/mpeg'}, body: JSON.stringify({text, model_id: 'eleven_multilingual_v2'})});
+      if (!r.ok) throw new Error(r.status === 401 ? 'The API key is wrong.' : r.status === 404 ? 'The Voice ID is wrong.' : r.status === 402 || r.status === 429 ? 'You are out of ElevenLabs credits for now.' : 'ElevenLabs said error ' + r.status + '.');
+      url = URL.createObjectURL(await r.blob()); audioCache.set(text, url);
+    }
+    await new Audio(url).play();
+  } catch(e) {
+    if (!quiet) alert('Your own voice did not work: ' + (e.message || 'no connection') + ' Using the iPad voice instead.');
+    sayLine(text);
+  }
+}
+
+// your own greeting sound: recorded here or uploaded (an audio file you made or have the right to use)
+const LA = 'study-planner-greeting';
+const getClip = () => { try { return localStorage.getItem(LA); } catch(e) { return null; } };
+function setClip(blob){
+  if (blob.size > 3e6) { alert('That sound is too big. Use a clip shorter than about 1 minute.'); return; }
+  const r = new FileReader();
+  r.onload = () => { try { localStorage.setItem(LA, r.result); voicePanel(); new Audio(r.result).play().catch(() => {}); } catch(e) { alert('Could not save that sound. Try a shorter clip.'); } };
+  r.readAsDataURL(blob);
+}
+let rec = null;
+async function recordClip(){
+  if (rec) { rec.stop(); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({audio: true}), parts = [];
+    rec = new MediaRecorder(stream);
+    rec.ondataavailable = e => parts.push(e.data);
+    rec.onstop = () => { stream.getTracks().forEach(t => t.stop()); const b = new Blob(parts, {type: rec.mimeType || 'audio/mp4'}); rec = null; setClip(b); };
+    rec.start(); voicePanel();
+  } catch(e) { rec = null; alert('The microphone is blocked. Allow it in Settings → Safari → Microphone, then try again.'); }
 }
 
 const FEMALE = /Samantha|Serena|Kate|Stephanie|Martha|Karen|Moira|Tessa|Fiona|Victoria|Allison|Ava|Susan|Zoe|Nicky|Catherine|Shelley|Sandy|Flo|Grandma|Kathy|Female|Siri/i;
@@ -283,6 +336,19 @@ function voicePanel(){
   p.innerHTML = `<div class="card" style="margin:auto;width:min(560px,100%);background:rgba(255,255,255,.16)">
     <h3><span class="ic">🎙️</span>Choose my voice<button class="btn" style="margin-left:auto;padding:8px 16px" data-a="vclose">Done</button></h3>
     <p class="mute" style="margin:0 0 12px;font-size:14px">Tap a voice to hear it. Girls' voices are at the top. For nicer voices, download “Enhanced” or “Premium” ones in Settings → Accessibility → Spoken Content → Voices → English, then come back here.</p>
+    <div class="sess" style="display:block;margin-bottom:14px"><div class="nm">✨ My own AI voice (reads the whole day)</div>
+      <div class="tp" style="margin:4px 0 10px">Make a voice in ElevenLabs, then paste its Voice ID and your API key here. Every day it reads your days to mocks and sessions in that voice. Both stay on this iPad only.</div>
+      <input id="el-voice" placeholder="Voice ID" value="${esc(elCfg().voice || '')}" style="width:100%;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.12);color:#fff;font:inherit;margin-bottom:8px">
+      <input id="el-key" type="password" placeholder="API key" value="${esc(elCfg().key || '')}" autocomplete="off" style="width:100%;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.12);color:#fff;font:inherit;margin-bottom:8px">
+      <div class="seg" style="flex-wrap:wrap;margin:0"><button class="on" data-a="elsave">Save and test</button>${elCfg().key ? '<button data-a="eldel">🗑 Remove</button>' : ''}</div>
+      ${elCfg().key && elCfg().voice ? '<div class="tp" style="margin-top:8px">✓ Your AI voice is on. “Read my day” uses it.</div>' : ''}</div>
+    <div class="sess" style="display:block;margin-bottom:14px"><div class="nm">💗 My own greeting</div>
+      <div class="tp" style="margin:4px 0 10px">Record yourself, or upload a sound file, saying something like “Good morning Angelina, let's study!”. It plays first, then the voice below reads your day.</div>
+      <div class="seg" style="flex-wrap:wrap;margin:0">
+        <button class="on" data-a="crec">${rec ? '⏹ Stop recording' : '🎤 Record'}</button>
+        <label style="padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid var(--line);font-size:14px;cursor:pointer">📁 Upload sound<input type="file" accept="audio/*,video/*" data-a="cup" style="display:none"></label>
+        ${getClip() ? '<button data-a="cplay">▶︎ Play</button><button data-a="cdel">🗑 Remove</button>' : ''}
+      </div>${rec ? '<div class="tp" style="margin-top:8px">● Recording… tap Stop when you finish.</div>' : getClip() ? '<div class="tp" style="margin-top:8px">✓ Your greeting is saved.</div>' : ''}</div>
     <div class="seg" style="flex-wrap:wrap">Speed: ${[0.85, 1, 1.1].map(v => `<button class="${(P.rate || 1) === v ? 'on' : ''}" data-a="vset" data-k="rate" data-v="${v}">${v === 0.85 ? 'Slow' : v === 1 ? 'Normal' : 'Fast'}</button>`).join('')}</div>
     <div class="seg" style="flex-wrap:wrap;margin-bottom:12px">Pitch: ${[1, 1.1, 1.25].map(v => `<button class="${(P.pitch || 1.1) === v ? 'on' : ''}" data-a="vset" data-k="pitch" data-v="${v}">${v === 1 ? 'Low' : v === 1.1 ? 'Normal' : 'High'}</button>`).join('')}</div>
     ${vs.length ? vs.map(v => `<button class="sess ${cur && cur.name === v.name ? 'now' : ''}" style="width:100%;text-align:left" data-a="vtry" data-v="${esc(v.name)}"><span class="bd"><span class="nm">${esc(v.name)}${cur && cur.name === v.name ? '<span class="tag">CHOSEN</span>' : ''}</span><br><span class="tp">${esc(v.lang)}</span></span><span>▶︎</span></button>`).join('')
@@ -309,6 +375,11 @@ document.addEventListener('click', e => {
   else if (a === 'voices') voicePanel();
   else if (a === 'vtry') { const P = loadP(); P.voice = b.dataset.v; saveP(P); sayLine(`Hi ${NAME}, this is my voice. Let's get studying!`); voicePanel(); }
   else if (a === 'vset') { const P = loadP(); P[b.dataset.k] = +b.dataset.v; saveP(P); sayLine(`Hi ${NAME}, how does this sound?`); voicePanel(); }
+  else if (a === 'elsave') { const voice = $('#el-voice').value.trim(), key = $('#el-key').value.trim(); try { localStorage.setItem(LE, JSON.stringify({voice, key})); } catch(e) {} voicePanel(); if (voice && key) cloneSpeak(`Hi ${NAME}, this is your study voice. Let's get studying!`); }
+  else if (a === 'eldel') { try { localStorage.removeItem(LE); } catch(e) {} voicePanel(); }
+  else if (a === 'crec') recordClip();
+  else if (a === 'cplay') { const c = getClip(); if (c) new Audio(c).play().catch(() => {}); }
+  else if (a === 'cdel') { try { localStorage.removeItem(LA); } catch(e) {} voicePanel(); }
   else if (a === 'vclose') { const p = $('#vp'); if (p) p.remove(); }
   else if (a === 'word') { const P = loadP(); P.known[b.dataset.w] = !P.known[b.dataset.w]; saveP(P); render(); }
 });
@@ -331,6 +402,7 @@ $('#i-say').onclick = () => { clearTimeout(intro.t); speak(); };
 // show the greeting again when you come back after a while
 let hid = 0;
 document.addEventListener('visibilitychange', () => { if (document.hidden) hid = Date.now(); else { render(); if (hid && Date.now() - hid > 20*60000) intro(); } });
+document.addEventListener('change', e => { const f = e.target.closest('[data-a=cup]'); if (f && f.files[0]) setClip(f.files[0]); });
 addEventListener('storage', e => { if (e.key === LS) render(); });
 setInterval(() => { if (!timer && !document.hidden) render(); }, 60000);
 
