@@ -53,7 +53,8 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:28px 22p
 /* today */
 .sess{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:18px;background:rgba(255,255,255,.08);margin-bottom:10px;border:1px solid transparent;transition:background .2s}
 .sess.now{border-color:#fff;background:rgba(255,255,255,.2)}
-.sess .t{font-weight:700;color:#fff;min-width:54px;font-variant-numeric:tabular-nums}
+.sess .t{position:relative;font-weight:700;color:#fff;min-width:78px;font-variant-numeric:tabular-nums;padding:6px 8px;border-radius:12px;background:rgba(255,255,255,.12);text-align:center;font-size:14px}
+.sess .tin{position:absolute;inset:0;opacity:0;width:100%;height:100%}
 .sess .bd{flex:1;min-width:0}
 .sess .nm{font-weight:600}
 .sess .tp{color:var(--mute);font-size:14px}
@@ -127,6 +128,7 @@ const today = () => window.__today || iso(new Date());
 const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate()+n); return iso(d); };
 const diff = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
 const nowMin = () => { const d = new Date(); return d.getHours()*60 + d.getMinutes(); };
+const t12 = s => { let h = +s.slice(0,2); const m = s.slice(3,5), ap = h < 12 ? 'am' : 'pm'; h = h % 12 || 12; return m === '00' ? `${h} ${ap}` : `${h}:${m} ${ap}`; };
 const toMin = s => +s.slice(0,2)*60 + +s.slice(3,5);
 const greet = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; };
 const fmt = (s, o) => parse(s).toLocaleDateString('en-GB', o || {weekday:'long', day:'numeric', month:'long'});
@@ -207,7 +209,7 @@ function render(){
     <div class="card s7">
       <h3><span class="ic">📚</span>Today<span class="sub">${Math.round(mins/6)/10} h planned</span></h3>
       ${list.length ? list.map(x => `<div class="sess ${x.done ? 'done' : ''} ${nowS && x.id === nowS.id && !x.done ? 'now' : ''}">
-        <span class="t">${esc(x.start)}</span><span class="dot" style="background:${D.subjects[x.subject]?.color || '#fff'}"></span>
+        <label class="t" title="Tap to change the time">${esc(t12(x.start))}<input type="time" class="tin" data-id="${esc(x.id)}" value="${esc(x.start)}"></label><span class="dot" style="background:${D.subjects[x.subject]?.color || '#fff'}"></span>
         <div class="bd"><div class="nm">${esc(sname(x.subject))}${nowS && x.id === nowS.id && !x.done ? '<span class="tag">NEXT</span>' : ''}</div><div class="tp">${esc(x.title)}</div></div>
         <button class="tick" data-a="tick" data-id="${esc(x.id)}" aria-label="${x.done ? 'Mark not done' : 'Mark done'}">${x.done ? '✓' : ''}</button></div>`).join('')
       : `<div class="empty">${D.meta.off[t] ? esc(D.meta.off[t]) + ' 🎄' : 'Nothing planned today. Rest and recharge 💗'}</div>`}
@@ -265,7 +267,7 @@ function speak(){
   s += left > 0 ? `You have ${left} ${left === 1 ? 'day' : 'days'} until your mocks. ` : left === 0 ? 'Your mocks start today. You have got this! ' : 'Your mocks are on. ';
   if (!n) s += 'There is nothing planned today. Rest well.';
   else if (!open.length) s += `You finished all ${n} sessions today. Amazing work.`;
-  else { s += done ? `You have done ${done} of ${n} sessions. ` : `Today you have ${open.length} ${open.length === 1 ? 'session' : 'sessions'}. `; s += open.map(x => `At ${x.start}, ${sname(x.subject)}: ${x.title}.`).join(' '); s += " Let's go!"; }
+  else { s += done ? `You have done ${done} of ${n} sessions. ` : `Today you have ${open.length} ${open.length === 1 ? 'session' : 'sessions'}. `; s += open.map(x => `At ${t12(x.start)}, ${sname(x.subject)}: ${x.title}.`).join(' '); s += " Let's go!"; }
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(s); u.lang = 'en-GB';
   const v = pickVoice(); if (v) { u.voice = v; u.lang = v.lang; }
@@ -283,7 +285,7 @@ function dayScript(list, left, done, n, open){
   if (!n) return s + 'There is nothing planned today. Rest well.';
   if (!open.length) return s + `You finished all ${n} sessions today. Amazing work.`;
   s += done ? `You have done ${done} of ${n} sessions. ` : `Today you have ${open.length} ${open.length === 1 ? 'session' : 'sessions'}. `;
-  return s + open.map(x => `At ${x.start}, ${sname(x.subject)}: ${x.title}.`).join(' ') + " Let's go!";
+  return s + open.map(x => `At ${t12(x.start)}, ${sname(x.subject)}: ${x.title}.`).join(' ') + " Let's go!";
 }
 const audioCache = new Map();
 async function cloneSpeak(text, quiet){
@@ -403,7 +405,7 @@ $('#intro').onclick = e => { if (e.target.closest('#i-quiet')) { $('#intro').cla
 // show the greeting again when you come back after a while
 let hid = 0;
 document.addEventListener('visibilitychange', () => { if (document.hidden) hid = Date.now(); else { render(); if (hid && Date.now() - hid > 20*60000) intro(); } });
-document.addEventListener('change', e => { const f = e.target.closest('[data-a=cup]'); if (f && f.files[0]) setClip(f.files[0]); });
+document.addEventListener('change', e => { const ti = e.target.closest('.tin'); if (ti && /^\d\d:\d\d$/.test(ti.value)) { const S = loadS(); S.s[ti.dataset.id] = Object.assign({}, S.s[ti.dataset.id], {start: ti.value}); saveS(S); render(); return; } const f = e.target.closest('[data-a=cup]'); if (f && f.files[0]) setClip(f.files[0]); });
 addEventListener('storage', e => { if (e.key === LS) render(); });
 setInterval(() => { if (!timer && !document.hidden) render(); }, 60000);
 
