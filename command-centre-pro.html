@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MATSEC Command Centre Pro</title>
+<meta name="claude:search" content="A personal exam study app for MATSEC SEC students with a countdown, a weighted day-by-day revision plan, subject progress rings and a full-screen focus timer. Students tick off syllabus topics, run focus sessions, write end-of-day reflections and earn XP, levels, badges and colour themes. It also has an exam command-word guide and revision video links. Dark pink and black study planner, similar to a habit tracker crossed with a Pomodoro app.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0e0b10">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e0b10;--s1:#17121a;--s2:#211a25;--line:#2e2533;--ink:#f6eef3;--mute:#a8979f;--ac:#ff4fa3;--ac2:#ffb3d4;--ok:#5ee0a0;--warn:#ffc65c;--bad:#ff6b7d}
+:root[data-theme=light]{color-scheme:dark}
+body[data-skin=gold]{--ac:#e8b04a;--ac2:#f7dfa8}
+body[data-skin=lilac]{--ac:#b388ff;--ac2:#e0d0ff}
+body[data-skin=ocean]{--ac:#3ec9e6;--ac2:#b5eefa}
+body[data-skin=rose]{--ac:#ff6f61;--ac2:#ffc9c2}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,-apple-system,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:Sora,Inter,sans-serif;margin:0;line-height:1.1}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--ac2)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;align-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 18px 10px;max-width:1100px;margin:0 auto}
+header .who{flex:1}
+header .who small{color:var(--mute);font-size:13px}
+header h1{font-size:22px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:var(--s2);border:1px solid var(--line);font-size:13px;font-weight:600}
+.chip b{color:var(--ac)}
+.icon-btn{width:44px;height:44px;border-radius:14px;background:var(--s2);border:1px solid var(--line);display:grid;place-items:center}
+main{max-width:1100px;margin:0 auto;padding:0 18px}
+section.view{display:none;animation:fade .25s ease}
+section.view.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:22px;padding:18px}
+.grid{display:grid;gap:14px}
+.h2row{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:26px 2px 12px}
+.h2row h2{font-size:20px}
+.h2row span{color:var(--mute);font-size:13px}
+.btn{border:0;border-radius:14px;padding:12px 18px;min-height:44px;font-weight:700;background:var(--ac);color:#140910}
+.btn.ghost{background:var(--s2);color:var(--ink);border:1px solid var(--line)}
+.btn.sm{padding:8px 14px;min-height:36px;font-size:14px}
+.muted{color:var(--mute)}
+input[type=text],input[type=date],input[type=number],select,textarea{background:var(--s2);border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-size:16px;width:100%}
+textarea{resize:vertical;min-height:70px}
+label.f{display:block;font-size:13px;color:var(--mute);margin:12px 0 6px;font-weight:600}
+</style>
+<header>
+  <div class="who"><small id="hdrDate"></small><h1 id="hdrHello">Hi</h1></div>
+  <span class="chip" id="hdrStreak"></span>
+  <button class="icon-btn" id="openSettings" aria-label="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+</header>
+
+<main>
+
+<!-- TODAY -->
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+.count{background:linear-gradient(150deg,var(--ac) 0%,#7a1f4f 100%);color:#fff;border:0;display:flex;flex-direction:column;justify-content:space-between;min-height:250px;position:relative;overflow:hidden}
+body[data-skin=gold] .count{background:linear-gradient(150deg,#c98d22,#4a2f08)}
+body[data-skin=lilac] .count{background:linear-gradient(150deg,#8f5cff,#2c1660)}
+body[data-skin=ocean] .count{background:linear-gradient(150deg,#16a2c4,#08324a)}
+body[data-skin=rose] .count{background:linear-gradient(150deg,#ff6f61,#6a1a14)}
+.count .big{font:800 clamp(72px,16vw,128px)/.9 Sora,sans-serif;letter-spacing:-.03em}
+.count .lbl{font-size:18px;font-weight:600;opacity:.95}
+.count .sub{display:flex;gap:22px;flex-wrap:wrap;margin-top:14px}
+.count .sub div{font-size:13px;opacity:.85}
+.count .sub b{display:block;font:700 22px Sora,sans-serif;opacity:1}
+.count::after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;border:28px solid rgba(255,255,255,.12)}
+.rings{display:flex;align-items:center;gap:18px}
+.rings svg{flex:none}
+.rlegend{display:grid;gap:12px}
+.rlegend div{font-size:13px;color:var(--mute)}
+.rlegend b{display:block;font:700 20px Sora,sans-serif;color:var(--ink)}
+.rlegend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.blocks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:760px){.blocks{grid-template-columns:minmax(0,1fr)}}
+.block{display:flex;flex-direction:column;gap:10px;border-left:6px solid var(--c)}
+.block .t{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.block h3{font-size:18px}
+.block .topic{font-size:14px;color:var(--mute)}
+.block .row{display:flex;gap:8px;margin-top:auto}
+.block.done{opacity:.55}
+.tick{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--s2);display:grid;place-items:center;flex:none}
+.tick.on{background:var(--ok);border-color:var(--ok);color:#06140c}
+.refl .energy{display:flex;gap:8px;flex-wrap:wrap}
+.refl .energy button{flex:1;min-width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--s2);font-weight:700}
+.refl .energy button.on{background:var(--ac);color:#140910;border-color:var(--ac)}
+</style>
+<section class="view" id="v-today">
+  <div class="hero">
+    <div class="card count">
+      <div><div class="lbl" id="cdLabel">days until your mocks</div><div class="big" id="cdDays">–</div></div>
+      <div class="sub">
+        <div><b id="cdHours">–</b>study hours left</div>
+        <div><b id="cdReady">–</b>mock ready</div>
+        <div><b id="cdWeek">–</b>studied this week</div>
+      </div>
+    </div>
+    <div class="card rings">
+      <div id="actRings"></div>
+      <div class="rlegend" id="ringLegend"></div>
+    </div>
+  </div>
+  <div class="h2row"><h2>Today's plan</h2><span id="planNote"></span></div>
+  <div class="blocks" id="todayBlocks"></div>
+  <div class="h2row"><h2>End of day reflection</h2><span id="reflNote">+15 XP once a day</span></div>
+  <form class="card refl" id="reflForm">
+    <label class="f" for="rDid">What did I finish today?</label>
+    <textarea id="rDid" placeholder="e.g. Economics: demand and supply notes + 10 questions"></textarea>
+    <label class="f" for="rHard">What was hard or confusing?</label>
+    <textarea id="rHard" placeholder="e.g. price elasticity formula"></textarea>
+    <label class="f" for="rNext">First task tomorrow</label>
+    <input type="text" id="rNext" placeholder="e.g. Physics moments past paper">
+    <label class="f">Energy today</label>
+    <div class="energy" id="rEnergy"></div>
+    <div style="margin-top:14px;display:flex;gap:10px;align-items:center"><button class="btn" type="submit">Save reflection</button><span class="muted" id="reflSaved"></span></div>
+  </form>
+</section>
+
+<!-- PLAN -->
+<style>
+.alloc{display:grid;gap:9px}
+.alloc .r{display:grid;grid-template-columns:150px minmax(0,1fr) 64px;align-items:center;gap:10px;font-size:14px}
+@media(max-width:520px){.alloc .r{grid-template-columns:105px minmax(0,1fr) 52px;font-size:13px}}
+.bar{height:12px;background:var(--s2);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--c)}
+.days{display:grid;gap:8px}
+.day{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;align-items:center;padding:12px 14px;border-radius:16px;background:var(--s1);border:1px solid var(--line)}
+.day.today{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
+.day.past{opacity:.5}
+.day .d{font-weight:700;font-size:14px}
+.day .d small{display:block;color:var(--mute);font-weight:500}
+.pills{display:flex;gap:6px;flex-wrap:wrap}
+.pill{padding:6px 11px;border-radius:999px;font-size:13px;font-weight:600;background:color-mix(in srgb,var(--c) 22%,transparent);color:var(--ink);border:1px solid color-mix(in srgb,var(--c) 55%,transparent)}
+.pill.done{text-decoration:line-through;opacity:.6}
+</style>
+<section class="view" id="v-plan">
+  <div class="h2row"><h2>Your mock plan</h2><span id="planRange"></span></div>
+  <div class="card">
+    <p class="muted" style="margin:0 0 14px">Three subjects a day, mixed so nothing gets boring. Time is split by priority: economics, maths and physics get the most. Change priorities in Settings.</p>
+    <div class="alloc" id="alloc"></div>
+    <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn ghost sm" id="rebuild">Rebuild plan from today</button></div>
+  </div>
+  <div class="h2row"><h2>Day by day</h2><span>Tap a day's subject to start it</span></div>
+  <div class="days" id="days"></div>
+</section>
+
+<!-- PROGRESS -->
+<style>
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.sring{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;border:1px solid var(--line);background:var(--s1);border-radius:20px;padding:16px 10px}
+.sring.sel{border-color:var(--c);box-shadow:0 0 0 1px var(--c)}
+.sring b{font-size:14px}
+.sring small{color:var(--mute);font-size:12px}
+.topics{display:grid;gap:6px;margin-top:12px}
+.trow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;background:var(--s2)}
+.st{border:0;border-radius:10px;min-width:100px;height:36px;font-size:13px;font-weight:700}
+.st0{background:color-mix(in srgb,var(--bad) 22%,transparent);color:var(--bad)}
+.st1{background:color-mix(in srgb,var(--warn) 22%,transparent);color:var(--warn)}
+.st2{background:color-mix(in srgb,var(--ok) 22%,transparent);color:var(--ok)}
+.trow a{font-size:13px;font-weight:600;text-decoration:none;padding:8px 10px;border-radius:10px;background:var(--s1);white-space:nowrap}
+.trow .x{background:none;border:0;color:var(--mute);width:32px;height:32px}
+.addt{display:flex;gap:8px;margin-top:10px}
+</style>
+<section class="view" id="v-progress">
+  <div class="h2row"><h2>Subject progress</h2><span id="progAll"></span></div>
+  <div class="rgrid" id="rgrid"></div>
+  <div class="card" style="margin-top:14px" id="topicPanel"></div>
+</section>
+
+<!-- FOCUS -->
+<style>
+.fsetup{display:grid;gap:4px;max-width:560px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg button{flex:1;min-width:70px;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--s2);font-weight:700}
+.seg button.on{background:var(--ac);color:#140910;border-color:var(--ac)}
+#overlay{position:fixed;inset:0;z-index:50;background:radial-gradient(circle at 50% 35%,#2a1322,#09070a 70%);display:none;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;text-align:center}
+#overlay.on{display:flex}
+#overlay .ph{font-size:14px;font-weight:700;color:var(--ac2);letter-spacing:.02em}
+#overlay h2{font-size:26px}
+#overlay .tp{color:var(--mute);margin-top:-14px}
+.tring{position:relative;width:min(300px,72vw);aspect-ratio:1}
+.tring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.tring .tm{position:absolute;inset:0;display:grid;place-items:center;font:800 clamp(52px,14vw,72px) Sora,sans-serif;letter-spacing:-.02em}
+#overlay .row{display:flex;gap:10px}
+.fstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.fstats div{font-size:13px;color:var(--mute)}
+.fstats b{display:block;font:700 22px Sora,sans-serif;color:var(--ink)}
+.slist{display:grid;gap:6px;margin-top:8px}
+.slist div{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:9px 12px;border-radius:12px;background:var(--s2)}
+</style>
+<section class="view" id="v-focus">
+  <div class="h2row"><h2>Focus mode</h2><span>Full screen, no distractions</span></div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))">
+    <div class="card fsetup">
+      <label class="f" for="fSubj" style="margin-top:0">Subject</label>
+      <select id="fSubj"></select>
+      <label class="f" for="fTopic">Topic</label>
+      <select id="fTopic"></select>
+      <label class="f">Focus length</label>
+      <div class="seg" id="fLen"></div>
+      <label class="f">Break</label>
+      <div class="seg" id="fBrk"></div>
+      <button class="btn" id="fStart" style="margin-top:18px;height:54px;font-size:17px">Start focus</button>
+    </div>
+    <div class="card">
+      <h3 style="font-size:18px">Your focus stats</h3>
+      <div class="fstats"><div><b id="fsToday">0m</b>today</div><div><b id="fsTotal">0h</b>all time</div><div><b id="fsCount">0</b>sessions</div></div>
+      <label class="f">Recent sessions</label>
+      <div class="slist" id="fsList"></div>
+    </div>
+  </div>
+</section>
+
+<!-- LEARN -->
+<style>
+.tabs2{display:flex;gap:8px;margin:20px 0 14px}
+.tabs2 button{flex:1;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--s1);font-weight:700}
+.tabs2 button.on{background:var(--ink);color:var(--bg)}
+.cw{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.cw .card h3{font-size:19px;color:var(--ac2)}
+.cw .card p{margin:8px 0 0;font-size:15px}
+.cw .card .how{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--s2);font-size:14px}
+.cw .card .lvl{float:right;font-size:12px;color:var(--mute);font-weight:600}
+.res{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.res ul{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:6px}
+.res li a{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:var(--s2);text-decoration:none;color:var(--ink);font-size:14px}
+.res li a span{color:var(--mute);font-size:12px;white-space:nowrap}
+</style>
+<section class="view" id="v-learn">
+  <div class="tabs2"><button id="tCW" class="on">Command words</button><button id="tRes">Resources</button></div>
+  <div id="cwBox">
+    <input type="text" id="cwSearch" placeholder="Search a command word, e.g. evaluate" aria-label="Search command words">
+    <p class="muted" style="font-size:14px">Command words are the instruction verbs in a question. They tell you exactly what the examiner wants, and missing them is the fastest way to lose marks.</p>
+    <div class="cw" id="cwList"></div>
+  </div>
+  <div id="resBox" hidden>
+    <p class="muted" style="font-size:14px;margin-top:0">Hand-picked channels and sites. IGCSE material overlaps a lot with SEC, but always check against the MATSEC syllabus. Every topic in Progress also has its own Watch link.</p>
+    <div class="res" id="resList"></div>
+  </div>
+</section>
+
+<!-- REWARDS -->
+<style>
+.lvlcard{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+.lvlcard .info{flex:1}
+.lvlcard h2{font-size:28px}
+.lvlcard .xpbar{height:12px;border-radius:99px;background:var(--s2);overflow:hidden;margin:10px 0 6px}
+.lvlcard .xpbar i{display:block;height:100%;background:linear-gradient(90deg,var(--ac),var(--ac2));border-radius:99px;transition:width .6s}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.badge{text-align:center;padding:16px 10px;border-radius:20px;background:var(--s1);border:1px solid var(--line)}
+.badge .m{width:64px;height:64px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;background:var(--s2);color:var(--mute);border:2px dashed var(--line)}
+.badge.got .m{background:radial-gradient(circle at 35% 30%,var(--ac2),var(--ac));color:#1a0a12;border:0;box-shadow:0 6px 24px color-mix(in srgb,var(--ac) 45%,transparent)}
+.badge b{display:block;font-size:14px}
+.badge small{color:var(--mute);font-size:12px}
+.skins{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.skin{border-radius:18px;border:2px solid var(--line);padding:12px;background:var(--s1);text-align:left}
+.skin.on{border-color:var(--ac)}
+.skin .sw{height:46px;border-radius:12px;margin-bottom:8px}
+.skin small{display:block;color:var(--mute);font-size:12px}
+.skin[disabled]{opacity:.45;cursor:not-allowed}
+.rhist{display:grid;gap:8px}
+.rhist .card{padding:14px}
+.rhist .card p{margin:4px 0 0;font-size:14px}
+</style>
+<section class="view" id="v-rewards">
+  <div class="card lvlcard" style="margin-top:6px">
+    <div id="lvlRing"></div>
+    <div class="info">
+      <small class="muted" id="lvlNum">Level 1</small>
+      <h2 id="lvlTitle">Starter</h2>
+      <div class="xpbar"><i id="xpFill" style="width:0"></i></div>
+      <small class="muted" id="xpText"></small>
+    </div>
+  </div>
+  <div class="card" style="margin-top:14px;font-size:14px">
+    <b>How to earn XP</b>
+    <div class="muted" style="margin-top:6px">1 XP per focus minute + 10 for finishing a session · 20 per plan block done · 15 per daily reflection · 5 per topic marked Confident</div>
+  </div>
+  <div class="h2row"><h2>Badges</h2><span id="bCount"></span></div>
+  <div class="badges" id="badges"></div>
+  <div class="h2row"><h2>Themes</h2><span>Unlock by levelling up</span></div>
+  <div class="skins" id="skins"></div>
+  <div class="h2row"><h2>Reflection journal</h2><span id="rhCount"></span></div>
+  <div class="rhist" id="rhist"></div>
+</section>
+</main>
+
+<!-- NAV -->
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;z-index:40;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav div{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+nav a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0;font-size:11px;font-weight:600;color:var(--mute);text-decoration:none;border-radius:12px}
+nav a.on{color:var(--ac)}
+nav svg{width:22px;height:22px}
+#toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;z-index:70;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:600;font-size:14px;transition:.3s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%)}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:80}
+dialog{background:var(--s1);color:var(--ink);border:1px solid var(--line);border-radius:22px;padding:0;width:min(560px,94vw);max-height:88vh}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog .in{padding:20px;overflow:auto;max-height:88vh}
+.wrow{display:grid;grid-template-columns:minmax(0,1fr) 80px;gap:10px;align-items:center;margin-bottom:8px;font-size:14px}
+</style>
+<nav><div id="navBox"></div></nav>
+
+<div id="overlay" role="dialog" aria-label="Focus timer">
+  <div class="ph" id="ovPhase">FOCUS</div>
+  <h2 id="ovSubj"></h2>
+  <div class="tp" id="ovTopic"></div>
+  <div class="tring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="8"/><circle id="ovArc" cx="60" cy="60" r="52" fill="none" stroke="var(--ac)" stroke-width="8" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="0"/></svg><div class="tm" id="ovTime">25:00</div></div>
+  <div class="row"><button class="btn ghost" id="ovPause">Pause</button><button class="btn ghost" id="ovStop">End session</button></div>
+  <div class="muted" style="font-size:13px" id="ovHint">Phone face down. You've got this.</div>
+</div>
+
+<dialog id="settings"><form class="in" method="dialog" id="setForm">
+  <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="font-size:22px">Settings</h2><button class="icon-btn" value="x" aria-label="Close">✕</button></div>
+  <label class="f" for="sName">Your name</label><input type="text" id="sName">
+  <label class="f" for="sExam">Mock exams start</label><input type="date" id="sExam">
+  <label class="f" for="sHours">Study hours per day</label><input type="number" id="sHours" min="1" max="14">
+  <label class="f">Subject priority (0 = skip, 10 = most time)</label>
+  <div id="sWeights"></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><button class="btn" type="button" id="sSave">Save and rebuild plan</button></div>
+  <label class="f" style="margin-top:22px">Backup</label>
+  <p class="muted" style="font-size:13px;margin:0 0 8px">Your progress lives in this browser. Copy a backup now and then, and paste it here to restore.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost sm" type="button" id="sCopy">Copy backup</button><button class="btn ghost sm" type="button" id="sRestore">Restore from paste</button><button class="btn ghost sm" type="button" id="sReset" style="color:var(--bad)">Reset everything</button></div>
+  <textarea id="sPaste" placeholder="Paste a backup here, then tap Restore" style="margin-top:8px"></textarea>
+</form></dialog>
+
+<div id="toast"></div>
+<canvas id="fx"></canvas>
+
+<script>
+{
+const KEY='matsec_pro_v1';
+const $=s=>document.querySelector(s);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const today=()=>ymd(new Date());
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const fmtM=m=>m>=60?Math.floor(m/60)+'h '+(m%60?m%60+'m':''):Math.round(m)+'m';
+
+const T=(...a)=>a.map(t=>({t,s:0}));
+const DEFAULT_SUBJECTS=[
+ {id:'econ',name:'Economics',c:'#ff4fa3',w:8,q:'igcse economics',topics:T('Scarcity, choice and opportunity cost','Factors of production','Economic systems','Demand','Supply','Price determination and equilibrium','Price elasticity of demand','Market failure','Money and banking','Production, costs and revenue','Firms and market structure','The labour market','Government and the economy','Inflation','Unemployment','Economic growth','Taxation and fiscal policy','International trade','Balance of payments','Exchange rates','Economic development','Malta and the EU economy')},
+ {id:'maths',name:'Maths',c:'#ff8a5c',w:7,q:'igcse maths',topics:T('Number, fractions and percentages','Indices and standard form','Ratio and proportion','Algebraic manipulation and factorising','Linear equations and inequalities','Simultaneous equations','Quadratic equations','Sequences','Straight-line graphs','Curved graphs','Functions','Variation','Area and perimeter','Volume and surface area','Pythagoras','Trigonometry','Angles and polygons','Circle theorems','Transformations','Vectors','Matrices','Constructions and loci','Sets','Probability','Statistics')},
+ {id:'phys',name:'Physics',c:'#7c8cff',w:6,q:'igcse physics',topics:T('Measurements and units','Speed, velocity and acceleration','Forces and Newton\'s laws','Moments','Pressure','Density','Work, energy and power','Thermal physics','General wave properties','Sound','Light: reflection and refraction','Lenses','Electromagnetic spectrum','Electric circuits','Electrical energy and safety','Magnetism','Electromagnetism','Electromagnetic induction','Radioactivity')},
+ {id:'span',name:'Spanish',c:'#ffd166',w:4,q:'gcse spanish',topics:T('Vocab: family and friends','Vocab: school','Vocab: free time and hobbies','Vocab: food and health','Vocab: holidays and travel','Vocab: town and environment','Vocab: work and future','Present tense','Preterite','Imperfect','Future and conditional','Ser vs estar','Reading practice','Listening practice','Writing practice','Speaking practice')},
+ {id:'malt',name:'Maltese',c:'#e0457b',w:3,q:'Malti SEC',topics:T('Grammatika','Ortografija','Komprensjoni','Komponiment','Letteratura: proża','Letteratura: poeżija','Analiżi letterarja','Orali')},
+ {id:'lit',name:'English Literature',c:'#c58cff',w:3,q:'gcse english literature',topics:T('Macbeth: plot and context','Macbeth: characters','Macbeth: themes','Macbeth: key quotes','Boy in the Striped Pyjamas: plot and context','Boy in the Striped Pyjamas: characters','Boy in the Striped Pyjamas: themes','Boy in the Striped Pyjamas: key quotes','Set poems 1 to 4','Set poems 5 to 8','Set poems 9 to 12','Poetry comparison','Essay technique')},
+ {id:'lang',name:'English Language',c:'#5ed6c8',w:2,q:'gcse english language',topics:T('Comprehension','Summary writing','Narrative and descriptive essays','Argumentative essays','Letters, articles and reports','Grammar and vocabulary','Listening','Oral')},
+ {id:'graph',name:'Graphical Communication',c:'#8ad06b',w:2,q:'technical drawing',topics:T('Plane geometry','Loci and tangency','Orthographic projection','Isometric drawing','Oblique drawing','Sections','Auxiliary views','Developments','Interpenetration','Dimensioning','Freehand sketching','Design and presentation')},
+ {id:'rel',name:'Religion',c:'#f2a7c3',w:1,q:'religious studies',topics:T('Bible and revelation','Jesus Christ','Church and sacraments','Christian morality','Social teaching','World religions','Prayer')},
+ {id:'art',name:'Art',c:'#ff6b6b',w:1,q:'gcse art',topics:T('Observational drawing','Colour theory','Composition','Art history','Portfolio and preparatory work','Exam piece practice')}
+];
+
+const defaults=()=>({v:1,name:'Angelina',exam:'2027-01-25',hours:5,subjects:JSON.parse(JSON.stringify(DEFAULT_SUBJECTS)),planStart:today(),sessions:[],planDone:{},refl:{},xp:0,skin:'pink',badges:{},fLen:25,fBrk:5});
+let S=null,stored=false;
+try{const raw=localStorage.getItem(KEY);if(raw){S=JSON.parse(raw);stored=true}}catch(e){}
+if(!S)S=defaults();
+const fix=()=>{const d=defaults();for(const k in d)if(S[k]===undefined)S[k]=d[k]};fix();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+window.claude?.hot?.snapshot?.(()=>({S}));
+
+const subj=id=>S.subjects.find(s=>s.id===id);
+const sProg=s=>s.topics.length?s.topics.reduce((a,t)=>a+(t.s===2?1:t.s===1?.5:0),0)/s.topics.length:0;
+const readiness=()=>{let w=0,p=0;S.subjects.forEach(s=>{if(s.w>0){w+=s.w;p+=s.w*sProg(s)}});return w?p/w:0};
+const minsOn=d=>S.sessions.filter(x=>x.d===d).reduce((a,x)=>a+x.m,0);
+const totalMins=()=>S.sessions.reduce((a,x)=>a+x.m,0);
+const streak=()=>{const set=new Set(S.sessions.map(x=>x.d));let d=new Date();if(!set.has(ymd(d)))d=addDays(d,-1);let n=0;while(set.has(ymd(d))){n++;d=addDays(d,-1)}return n};
+const daysLeft=()=>Math.max(0,Math.round((parse(S.exam)-parse(today()))/864e5));
+
+/* plan */
+const buildPlan=()=>{const act=S.subjects.filter(s=>s.w>0);const tot=act.reduce((a,s)=>a+s.w,0);const cur=act.map(()=>0);const out=[];
+ let d=parse(S.planStart);const end=parse(S.exam);
+ while(d<end&&out.length<400){const pick=[];const n=Math.min(3,act.length);
+  for(let k=0;k<n;k++){act.forEach((s,i)=>cur[i]+=s.w);let b=-1;act.forEach((s,i)=>{if(pick.includes(s.id))return;if(b<0||cur[i]>cur[b])b=i});cur[b]-=tot;pick.push(act[b].id)}
+  out.push({d:ymd(d),s:pick});d=addDays(d,1)}
+ return out};
+let PLAN=buildPlan();
+const todayPlan=()=>PLAN.find(p=>p.d===today());
+const nextTopic=s=>s.topics.find(t=>t.s===0)||s.topics.find(t=>t.s===1)||s.topics[0];
+
+/* xp + levels */
+const TITLES=['Starter','Focused','Consistent','Scholar','Strategist','High achiever','Exam ready','Top of class','Grade 1 mindset','Legend'];
+const lvlAt=xp=>{let L=1;while(50*(L)*(L+1)<=xp)L++;return L};
+const lvlBase=L=>50*(L-1)*L;
+const SKINS=[{id:'pink',n:'Pink noir',c:'#ff4fa3',L:1},{id:'gold',n:'Gold',c:'#e8b04a',L:3},{id:'lilac',n:'Lilac',c:'#b388ff',L:5},{id:'ocean',n:'Ocean',c:'#3ec9e6',L:7},{id:'rose',n:'Coral',c:'#ff6f61',L:9}];
+const addXP=(n,why)=>{const a=lvlAt(S.xp);S.xp+=n;const b=lvlAt(S.xp);save();if(b>a){burst();toast('Level '+b+' unlocked: '+TITLES[Math.min(b-1,9)]+'!')}else if(why)toast('+'+n+' XP · '+why);checkBadges()};
+
+const G={star:'<path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z"/>',flame:'<path d="M12 2s5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 1-3.5S9 11 11 11c0-4 1-9 1-9z"/>',clock:'<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 7v5l3 3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',check:'<path d="M4 12l5 5L20 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',book:'<path d="M4 4h7a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-5a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h5z"/>',bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',sun:'<circle cx="12" cy="12" r="5"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" stroke="currentColor" stroke-width="2"/>'};
+const BADGES=[
+ {id:'first',n:'First focus',d:'Finish a focus session',g:'bolt',t:()=>S.sessions.length>=1},
+ {id:'deep',n:'Deep work',d:'One 50+ minute session',g:'clock',t:()=>S.sessions.some(x=>x.m>=50)},
+ {id:'s3',n:'On a roll',d:'3-day streak',g:'flame',t:()=>streak()>=3},
+ {id:'s7',n:'Unstoppable',d:'7-day streak',g:'flame',t:()=>streak()>=7},
+ {id:'s14',n:'Iron will',d:'14-day streak',g:'flame',t:()=>streak()>=14},
+ {id:'h10',n:'Ten hours',d:'10 hours of focus',g:'clock',t:()=>totalMins()>=600},
+ {id:'h50',n:'Fifty hours',d:'50 hours of focus',g:'star',t:()=>totalMins()>=3000},
+ {id:'plan10',n:'Planner',d:'Complete 10 plan blocks',g:'check',t:()=>Object.keys(S.planDone).length>=10},
+ {id:'refl5',n:'Reflective',d:'5 daily reflections',g:'book',t:()=>Object.keys(S.refl).length>=5},
+ {id:'g10',n:'Confident',d:'10 topics marked Confident',g:'check',t:()=>S.subjects.reduce((a,s)=>a+s.topics.filter(t=>t.s===2).length,0)>=10},
+ {id:'econ',n:'Economist',d:'Economics 50% ready',g:'star',t:()=>{const s=subj('econ');return s&&sProg(s)>=.5}},
+ {id:'early',n:'Early bird',d:'Finish a session before 9:00',g:'sun',t:()=>S.sessions.some(x=>x.h<9)}
+];
+const checkBadges=()=>{BADGES.forEach(b=>{if(!S.badges[b.id]&&b.t()){S.badges[b.id]=today();save();setTimeout(()=>{burst();toast('Badge earned: '+b.n)},400)}})};
+
+/* svg rings */
+const ring=(p,size,sw,col,inner='')=>{const r=(size-sw)/2,c=2*Math.PI*r,o=c*(1-Math.max(0,Math.min(1,p)));
+ return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="color-mix(in srgb,${col} 18%,transparent)" stroke-width="${sw}"/><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${o}" transform="rotate(-90 ${size/2} ${size/2})" style="transition:stroke-dashoffset 1s ease"/>${inner}</svg>`};
+const actRings=(a,b,c)=>{const sz=170,sw=16,cols=['var(--ac)','#ffc65c','#5ee0a0'];let h=`<svg width="${sz}" height="${sz}" viewBox="0 0 ${sz} ${sz}">`;[a,b,c].forEach((p,i)=>{const r=sz/2-sw/2-i*(sw+4),C=2*Math.PI*r,o=C*(1-Math.max(0,Math.min(1,p)));h+=`<circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="color-mix(in srgb,${cols[i]} 18%,transparent)" stroke-width="${sw}"/><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="${cols[i]}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${o}" transform="rotate(-90 ${sz/2} ${sz/2})" style="transition:stroke-dashoffset 1.2s ease"/>`});return h+'</svg>'};
+
+/* nav */
+const NAV=[['today','Today','<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>'],['plan','Plan','<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>'],['progress','Progress','<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 9 9h-9z"/>'],['focus','Focus','<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>'],['learn','Learn','<path d="M2 7l10-4 10 4-10 4z"/><path d="M6 9v5c0 2 3 4 6 4s6-2 6-4V9"/>'],['rewards','Rewards','<circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/>']];
+$('#navBox').innerHTML=NAV.map(([id,n,p])=>`<a href="#${id}" data-v="${id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>${n}</a>`).join('');
+const route=()=>{let v=location.hash.slice(1);if(!NAV.some(n=>n[0]===v))v='today';document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));window.scrollTo(0,0)};
+addEventListener('hashchange',route);
+const go=v=>{location.hash=v;route()};
+
+/* renders */
+const renderHeader=()=>{const h=new Date().getHours();$('#hdrHello').textContent=(h<12?'Good morning':h<18?'Good afternoon':'Good evening')+', '+(S.name||'there');$('#hdrDate').textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});$('#hdrStreak').innerHTML=`<svg width="14" height="14" viewBox="0 0 24 24" fill="var(--ac)">${G.flame}</svg><b>${streak()}</b> day streak`;document.body.dataset.skin=S.skin};
+
+const renderToday=()=>{const dl=daysLeft();$('#cdDays').textContent=dl;$('#cdLabel').textContent=dl===1?'day until your mocks':'days until your mocks';$('#cdHours').textContent='≈ '+dl*S.hours;$('#cdReady').textContent=Math.round(readiness()*100)+'%';
+ let wk=0;for(let i=0;i<7;i++)wk+=minsOn(ymd(addDays(new Date(),-i)));$('#cdWeek').textContent=fmtM(wk);
+ const tp=todayPlan();const done=tp?tp.s.filter(id=>S.planDone[today()+'|'+id]).length:0;const goal=S.hours*60;const m=minsOn(today());
+ $('#actRings').innerHTML=actRings(m/goal,tp?done/tp.s.length:0,readiness());
+ $('#ringLegend').innerHTML=`<div><i style="background:var(--ac)"></i>Focus today<b>${fmtM(m)} / ${S.hours}h</b></div><div><i style="background:#ffc65c"></i>Plan blocks<b>${done} / ${tp?tp.s.length:0}</b></div><div><i style="background:#5ee0a0"></i>Mock readiness<b>${Math.round(readiness()*100)}%</b></div>`;
+ $('#planNote').textContent=tp?done===tp.s.length?'All done. Amazing.':`${tp.s.length-done} left`:'';
+ $('#todayBlocks').innerHTML=tp?tp.s.map(id=>{const s=subj(id);if(!s)return'';const k=today()+'|'+id,on=!!S.planDone[k],t=nextTopic(s);return `<div class="card block${on?' done':''}" style="--c:${s.c}"><div class="t"><h3>${esc(s.name)}</h3><span class="chip">${Math.round(sProg(s)*100)}%</span></div><div class="topic">Next: ${esc(t?t.t:'Review')}</div><div class="row"><button class="btn sm" data-start="${id}" style="flex:1">Start ${S.fLen} min</button><button class="tick${on?' on':''}" data-done="${id}" aria-label="Mark ${esc(s.name)} done">${on?'<svg width="18" height="18" viewBox="0 0 24 24">'+G.check+'</svg>':''}</button></div></div>`}).join(''):'<div class="card muted">No plan for today. Your exam date may have passed: update it in Settings.</div>';
+ const r=S.refl[today()];$('#reflSaved').textContent=r?'Saved for today':'';
+ if(r&&!$('#rDid').value&&!$('#rHard').value){$('#rDid').value=r.did||'';$('#rHard').value=r.hard||'';$('#rNext').value=r.next||''}
+ const en=r?r.e:energy;$('#rEnergy').innerHTML=['Drained','Low','Okay','Good','Great'].map((n,i)=>`<button type="button" data-e="${i+1}" class="${en===i+1?'on':''}">${n}</button>`).join('')};
+let energy=0;
+
+const renderPlan=()=>{const counts={};PLAN.forEach(p=>p.s.forEach(id=>counts[id]=(counts[id]||0)+1));const mx=Math.max(1,...Object.values(counts));
+ $('#planRange').textContent=PLAN.length+' days · '+PLAN.length*3+' sessions';
+ $('#alloc').innerHTML=S.subjects.filter(s=>s.w>0).sort((a,b)=>(counts[b.id]||0)-(counts[a.id]||0)).map(s=>`<div class="r" style="--c:${s.c}"><span>${esc(s.name)}</span><div class="bar"><i style="width:${(counts[s.id]||0)/mx*100}%"></i></div><span class="muted">${counts[s.id]||0} blocks</span></div>`).join('');
+ const t=today();$('#days').innerHTML=PLAN.map(p=>{const d=parse(p.d);return `<div class="day${p.d===t?' today':p.d<t?' past':''}"><div class="d">${d.toLocaleDateString('en-GB',{weekday:'short'})}<small>${d.getDate()} ${d.toLocaleDateString('en-GB',{month:'short'})}</small></div><div class="pills">${p.s.map(id=>{const s=subj(id);return s?`<button class="pill${S.planDone[p.d+'|'+id]?' done':''}" style="--c:${s.c}" data-start="${id}">${esc(s.name)}</button>`:''}).join('')}</div></div>`}).join('')};
+
+let sel='econ';
+const renderProgress=()=>{if(!subj(sel))sel=S.subjects[0]?.id;$('#progAll').textContent='Overall '+Math.round(readiness()*100)+'% ready';
+ $('#rgrid').innerHTML=S.subjects.map(s=>{const p=sProg(s);const mins=S.sessions.filter(x=>x.s===s.id).reduce((a,x)=>a+x.m,0);return `<button class="sring${s.id===sel?' sel':''}" style="--c:${s.c}" data-sel="${s.id}">${ring(p,96,10,s.c,`<text x="48" y="54" text-anchor="middle" fill="var(--ink)" font-family="Sora,Inter,system-ui,sans-serif" font-weight="700" font-size="20">${Math.round(p*100)}%</text>`)}<b>${esc(s.name)}</b><small>${s.topics.filter(t=>t.s===2).length}/${s.topics.length} confident · ${fmtM(mins)}</small></button>`}).join('');
+ const s=subj(sel);if(!s)return;const L=['Not started','Shaky','Confident'];
+ $('#topicPanel').innerHTML=`<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><h3 style="font-size:20px">${esc(s.name)} topics</h3><span class="muted" style="font-size:13px">Tap a status to change it</span></div><div class="topics">${s.topics.map((t,i)=>`<div class="trow"><button class="st st${t.s}" data-ts="${i}">${L[t.s]}</button><span>${esc(t.t)}</span><span style="display:flex;gap:4px;align-items:center"><a href="https://www.youtube.com/results?search_query=${encodeURIComponent(t.t+' '+s.q+' revision')}" target="_blank" rel="noopener">Watch</a><button class="x" data-tx="${i}" aria-label="Remove topic">✕</button></span></div>`).join('')}</div><form class="addt" id="addT"><input type="text" id="newT" placeholder="Add a topic" aria-label="New topic"><button class="btn sm">Add</button></form>`};
+
+const renderFocus=()=>{const fs=$('#fSubj');const cur=fs.value||sel;fs.innerHTML=S.subjects.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');fs.value=subj(cur)?cur:S.subjects[0]?.id;renderTopicSel();
+ $('#fLen').innerHTML=[25,45,50,90].map(n=>`<button type="button" data-len="${n}" class="${S.fLen===n?'on':''}">${n} min</button>`).join('');
+ $('#fBrk').innerHTML=[5,10,15].map(n=>`<button type="button" data-brk="${n}" class="${S.fBrk===n?'on':''}">${n} min</button>`).join('');
+ $('#fsToday').textContent=fmtM(minsOn(today()));$('#fsTotal').textContent=fmtM(totalMins());$('#fsCount').textContent=S.sessions.length;
+ $('#fsList').innerHTML=S.sessions.slice(-6).reverse().map(x=>{const s=subj(x.s);return `<div><span>${esc(s?s.name:'Study')}${x.t?' · <span class="muted">'+esc(x.t)+'</span>':''}</span><b>${x.m}m</b></div>`}).join('')||'<div class="muted">No sessions yet. Start your first one.</div>'};
+const renderTopicSel=()=>{const s=subj($('#fSubj').value);const nt=s&&nextTopic(s);$('#fTopic').innerHTML='<option value="">Any topic</option>'+(s?s.topics.map((t,i)=>`<option value="${i}" ${t===nt?'selected':''}>${esc(t.t)}</option>`).join(''):'')};
+
+const CW=[
+ ['State','Give a short fact or answer. No explanation needed.','One word or sentence. Don\'t waste time explaining.','1 mark'],
+ ['Name / Identify','Pick out or name something.','Be precise. One clear answer.','1 mark'],
+ ['Define','Give the exact meaning of a term.','Use the textbook definition with its keywords. For physics, include units where they apply.','1–2 marks'],
+ ['List','Give a number of points, no detail.','Short bullet-style points. Match the number asked.','1 per point'],
+ ['Outline','Give the main points briefly.','A few short sentences. Less detail than describe.','2–3 marks'],
+ ['Describe','Say what something is like or what happens.','Give details and features in order. You don\'t need to say why.','2–4 marks'],
+ ['Explain','Say why or how something happens, with reasons.','Point, then because…, then which leads to… Each link in the chain earns marks.','3–6 marks'],
+ ['Account for','Give the reasons for something.','Like explain: focus on causes.','2–4 marks'],
+ ['Calculate','Work out a numerical answer.','Write the formula, substitute, show working, give the answer with units.','2–4 marks'],
+ ['Determine / Find','Get an answer from data or working.','Show the method clearly, even when it seems obvious.','2–3 marks'],
+ ['Estimate','Give an approximate value.','Round sensibly and show the quick method.','1–2 marks'],
+ ['Show that','Prove a given answer is correct.','Every step must appear. Final line should match the given value.','2–4 marks'],
+ ['Sketch','Draw a rough diagram or graph.','Correct shape, labelled axes, key points. No need for scale.','2–3 marks'],
+ ['Draw / Construct','Make an accurate diagram.','Use a ruler and compasses, leave construction lines, label everything.','2–4 marks'],
+ ['Label','Add names to parts of a diagram.','Use clear lines pointing exactly to the part.','1 per label'],
+ ['Compare','Give similarities and differences.','Use linking words: whereas, similarly, however. Talk about both every time.','3–6 marks'],
+ ['Contrast','Give the differences only.','Point-by-point differences with whereas.','2–4 marks'],
+ ['Suggest','Apply what you know to a new situation.','There can be several right answers. Give a sensible, reasoned one.','1–3 marks'],
+ ['Predict','Say what will happen.','Give the outcome, then a short reason.','1–2 marks'],
+ ['Deduce','Reach a conclusion from given information.','Quote the data you used, then state your conclusion.','2–3 marks'],
+ ['Analyse','Break something down and show how parts connect.','Use chains of reasoning. In literature: quote, technique, effect on reader.','4–8 marks'],
+ ['Discuss','Explore an issue from different sides.','Arguments for and against, with examples, then a short conclusion.','6–10 marks'],
+ ['Evaluate','Judge how good, important or effective something is.','Both sides, then a clear judgement that says it depends on…, and why. The judgement is where top marks are.','6–12 marks'],
+ ['Assess','Weigh up and decide how significant something is.','Like evaluate: give evidence on both sides and reach a verdict.','6–10 marks'],
+ ['To what extent','Judge how far you agree.','Give a clear position (largely, partly), argue both sides, end with a reasoned verdict.','8–15 marks'],
+ ['Justify','Give reasons that support an answer or decision.','Back up every claim with evidence or data.','2–4 marks'],
+ ['Comment on','Give an informed opinion.','Make a point and support it. Don\'t just describe.','2–4 marks'],
+ ['Explore (literature)','Look at different interpretations.','Several readings of a quote or theme, with context and the writer\'s methods.','10+ marks']
+];
+const renderCW=()=>{const q=$('#cwSearch').value.trim().toLowerCase();$('#cwList').innerHTML=CW.filter(c=>!q||c.join(' ').toLowerCase().includes(q)).map(([w,m,h,l])=>`<div class="card"><span class="lvl">${l}</span><h3>${w}</h3><p>${m}</p><div class="how"><b>How to answer:</b> ${h}</div></div>`).join('')||'<div class="muted">No match.</div>'};
+
+const yt=q=>'https://www.youtube.com/results?search_query='+encodeURIComponent(q);
+const RES={
+ All:[['MATSEC (syllabi and past papers)','https://www.um.edu.mt/matsec','Official'],['Save My Exams (IGCSE notes)','https://www.savemyexams.com/igcse/','Notes'],['Physics & Maths Tutor','https://www.physicsandmathstutor.com/','Past papers'],['BBC Bitesize','https://www.bbc.co.uk/bitesize','Notes']],
+ econ:[['EconplusDal','https://www.youtube.com/@EconplusDal','YouTube'],['tutor2u Economics','https://www.tutor2u.net/economics','Notes'],['IGCSE economics revision videos',yt('igcse economics full revision'),'YouTube']],
+ maths:[['Corbettmaths','https://corbettmaths.com/','Videos + worksheets'],['Maths Genie','https://www.mathsgenie.co.uk/','Videos + questions'],['Cognito','https://www.youtube.com/@Cognitoedu','YouTube']],
+ phys:[['Cognito','https://www.youtube.com/@Cognitoedu','YouTube'],['Free Science Lessons','https://www.youtube.com/@Freesciencelessons','YouTube'],['IGCSE physics full revision',yt('igcse physics full revision'),'YouTube']],
+ span:[['SpanishDict (conjugations)','https://www.spanishdict.com/','Tool'],['Conjuguemos (verb practice)','https://conjuguemos.com/','Practice'],['GCSE Spanish revision',yt('gcse spanish revision'),'YouTube']],
+ malt:[['Malti SEC revision',yt('Malti SEC reviżjoni'),'YouTube'],['Grammatika Maltija',yt('grammatika Maltija'),'YouTube']],
+ lit:[['Mr Bruff','https://www.youtube.com/@mrbruff','YouTube'],['SparkNotes: Macbeth','https://www.sparknotes.com/shakespeare/macbeth/','Notes'],['Boy in the Striped Pyjamas analysis',yt('boy in the striped pyjamas analysis gcse'),'YouTube']],
+ lang:[['Mr Bruff','https://www.youtube.com/@mrbruff','YouTube'],['Essay writing technique',yt('gcse english language essay writing grade 9'),'YouTube']],
+ graph:[['Orthographic projection',yt('orthographic projection tutorial'),'YouTube'],['Isometric drawing',yt('isometric drawing tutorial'),'YouTube'],['Developments and interpenetration',yt('technical drawing developments interpenetration'),'YouTube']],
+ rel:[['Religious studies revision',yt('catholic religious studies revision'),'YouTube']],
+ art:[['GCSE art techniques',yt('gcse art observational drawing techniques'),'YouTube']]
+};
+const renderRes=()=>{const box=[['All subjects','All','var(--ac)'],...S.subjects.map(s=>[s.name,s.id,s.c])];$('#resList').innerHTML=box.filter(b=>RES[b[1]]).map(([n,id,c])=>`<div class="card" style="border-top:4px solid ${c}"><h3 style="font-size:18px">${esc(n)}</h3><ul>${RES[id].map(([t,u,k])=>`<li><a href="${u}" target="_blank" rel="noopener">${esc(t)}<span>${k}</span></a></li>`).join('')}</ul></div>`).join('')};
+
+const renderRewards=()=>{const L=lvlAt(S.xp),b=lvlBase(L),n=lvlBase(L+1),p=(S.xp-b)/(n-b);
+ $('#lvlRing').innerHTML=ring(p,110,12,'var(--ac)',`<text x="55" y="64" text-anchor="middle" fill="var(--ink)" font-family="Sora,Inter,system-ui,sans-serif" font-weight="800" font-size="30">${L}</text>`);
+ $('#lvlNum').textContent='Level '+L;$('#lvlTitle').textContent=TITLES[Math.min(L-1,9)];$('#xpFill').style.width=p*100+'%';$('#xpText').textContent=`${S.xp} XP · ${n-S.xp} XP to level ${L+1}`;
+ const got=BADGES.filter(x=>S.badges[x.id]).length;$('#bCount').textContent=got+' of '+BADGES.length;
+ $('#badges').innerHTML=BADGES.map(x=>`<div class="badge${S.badges[x.id]?' got':''}"><div class="m"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">${G[x.g]}</svg></div><b>${x.n}</b><small>${x.d}</small></div>`).join('');
+ $('#skins').innerHTML=SKINS.map(k=>`<button class="skin${S.skin===k.id?' on':''}" data-skin="${k.id}" ${L<k.L?'disabled':''}><div class="sw" style="background:linear-gradient(135deg,${k.c},#0e0b10)"></div><b>${k.n}</b><small>${L<k.L?'Unlocks at level '+k.L:S.skin===k.id?'In use':'Tap to use'}</small></button>`).join('');
+ const rs=Object.entries(S.refl).sort((a,b)=>b[0].localeCompare(a[0]));$('#rhCount').textContent=rs.length+' entries';
+ $('#rhist').innerHTML=rs.slice(0,14).map(([d,r])=>`<div class="card"><b>${parse(d).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</b>${r.e?' <span class="muted" style="font-size:13px">· energy '+r.e+'/5</span>':''}${r.did?'<p>'+esc(r.did)+'</p>':''}${r.hard?'<p class="muted">Hard: '+esc(r.hard)+'</p>':''}${r.next?'<p class="muted">Tomorrow: '+esc(r.next)+'</p>':''}</div>`).join('')||'<div class="muted">Your reflections will appear here.</div>'};
+
+const renderAll=()=>{renderHeader();renderToday();renderPlan();renderProgress();renderFocus();renderCW();renderRes();renderRewards()};
+
+/* toast + confetti */
+let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)};
+const burst=()=>{if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const cv=$('#fx'),x=cv.getContext('2d');cv.width=innerWidth;cv.height=innerHeight;const col=[getComputedStyle(document.body).getPropertyValue('--ac'),'#ffc65c','#5ee0a0','#fff','#b388ff'];const P=Array.from({length:140},()=>({x:innerWidth/2,y:innerHeight*.4,vx:(Math.random()-.5)*14,vy:Math.random()*-14-4,r:Math.random()*6+3,c:col[Math.floor(Math.random()*col.length)],a:Math.random()*6}));let f=0;const step=()=>{x.clearRect(0,0,cv.width,cv.height);P.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.45;p.a+=.2;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);x.restore()});if(++f<110)requestAnimationFrame(step);else x.clearRect(0,0,cv.width,cv.height)};step()};
+
+/* focus timer */
+let TM=null,iv=null,lock=null,actx=null;
+const chime=()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();[0,.18,.36].forEach((t,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=[660,880,1320][i];g.gain.setValueAtTime(.0001,actx.currentTime+t);g.gain.exponentialRampToValueAtTime(.25,actx.currentTime+t+.02);g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+t+.5);o.connect(g).connect(actx.destination);o.start(actx.currentTime+t);o.stop(actx.currentTime+t+.55)})}catch(e){}};
+const startFocus=(sid,ti)=>{const s=subj(sid);if(!s)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
+ const topic=ti!==''&&ti!=null?s.topics[ti]?.t:(nextTopic(s)?.t||'');
+ TM={sid,topic,phase:'focus',dur:S.fLen*60,end:Date.now()+S.fLen*60e3,paused:0,start:Date.now()};
+ $('#ovSubj').textContent=s.name;$('#ovTopic').textContent=topic;$('#ovPhase').textContent='FOCUS';$('#ovArc').style.stroke=s.c;$('#ovPause').textContent='Pause';$('#ovStop').textContent='End session';$('#ovHint').textContent='Phone face down. You\'ve got this.';
+ $('#overlay').classList.add('on');try{document.documentElement.requestFullscreen?.().catch(()=>{})}catch(e){}
+ try{navigator.wakeLock?.request('screen').then(l=>lock=l).catch(()=>{})}catch(e){}
+ clearInterval(iv);iv=setInterval(tick,250);tick()};
+const remain=()=>TM.paused?TM.paused:Math.max(0,TM.end-Date.now());
+const tick=()=>{if(!TM)return;const r=remain(),sec=Math.ceil(r/1000);$('#ovTime').textContent=pad(Math.floor(sec/60))+':'+pad(sec%60);$('#ovArc').style.strokeDashoffset=326.7*(1-r/(TM.dur*1000));if(r<=0)finish(true)};
+const logSession=mins=>{if(mins<1)return;const d=today();S.sessions.push({d,s:TM.sid,m:mins,t:TM.topic,h:new Date().getHours()});let xp=mins+(mins>=TM.dur/60-0.01?10:0);
+ const tp=todayPlan();const k=d+'|'+TM.sid;if(tp&&tp.s.includes(TM.sid)&&mins>=20&&!S.planDone[k]){S.planDone[k]=1;xp+=20}
+ save();addXP(xp,fmtM(mins)+' of '+subj(TM.sid).name)};
+const finish=full=>{if(!TM)return;if(TM.phase==='focus'){const mins=full?Math.round(TM.dur/60):Math.floor((TM.dur*1000-remain())/60000);clearInterval(iv);logSession(mins);if(full){chime();burst();TM={...TM,phase:'break',dur:S.fBrk*60,end:Date.now()+S.fBrk*60e3,paused:0};$('#ovPhase').textContent='BREAK';$('#ovArc').style.stroke='#5ee0a0';$('#ovStop').textContent='Skip break';$('#ovHint').textContent='Stand up, drink water, stretch. No scrolling.';iv=setInterval(tick,250);tick();renderAll();return}}
+ else if(full)chime();
+ clearInterval(iv);TM=null;$('#overlay').classList.remove('on');try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}try{lock?.release()}catch(e){}renderAll()};
+
+/* events */
+document.addEventListener('click',e=>{const t=e.target.closest('button,[data-start]');if(!t)return;
+ if(t.dataset.start){const id=t.dataset.start;go('focus');$('#fSubj').value=id;renderTopicSel();startFocus(id,$('#fTopic').value)}
+ else if(t.dataset.done){const k=today()+'|'+t.dataset.done;if(S.planDone[k]){delete S.planDone[k];save();renderAll()}else{S.planDone[k]=1;save();addXP(20,'plan block done');renderAll()}}
+ else if(t.dataset.sel){sel=t.dataset.sel;renderProgress()}
+ else if(t.dataset.ts!==undefined){const s=subj(sel),tp=s.topics[+t.dataset.ts];tp.s=(tp.s+1)%3;save();if(tp.s===2)addXP(5,'topic confident');renderAll()}
+ else if(t.dataset.tx!==undefined){subj(sel).topics.splice(+t.dataset.tx,1);save();renderAll()}
+ else if(t.dataset.len){S.fLen=+t.dataset.len;save();renderAll()}
+ else if(t.dataset.brk){S.fBrk=+t.dataset.brk;save();renderFocus()}
+ else if(t.dataset.e){energy=+t.dataset.e;document.querySelectorAll('#rEnergy button').forEach(b=>b.classList.toggle('on',b===t))}
+ else if(t.dataset.skin){S.skin=t.dataset.skin;save();renderAll()}
+});
+document.addEventListener('submit',e=>{if(e.target.id==='addT'){e.preventDefault();const v=$('#newT').value.trim();if(v){subj(sel).topics.push({t:v,s:0});save();renderAll()}}});
+$('#fSubj').addEventListener('change',renderTopicSel);
+$('#fStart').addEventListener('click',()=>startFocus($('#fSubj').value,$('#fTopic').value));
+$('#ovPause').addEventListener('click',()=>{if(!TM)return;if(TM.paused){TM.end=Date.now()+TM.paused;TM.paused=0;$('#ovPause').textContent='Pause'}else{TM.paused=remain();$('#ovPause').textContent='Resume'}});
+$('#ovStop').addEventListener('click',()=>finish(false));
+$('#reflForm').addEventListener('submit',e=>{e.preventDefault();const first=!S.refl[today()];const prev=S.refl[today()]||{};S.refl[today()]={did:$('#rDid').value.trim(),hard:$('#rHard').value.trim(),next:$('#rNext').value.trim(),e:energy||prev.e||0};save();if(first)addXP(15,'reflection saved');else toast('Reflection updated');renderAll()});
+$('#cwSearch').addEventListener('input',renderCW);
+$('#tCW').addEventListener('click',()=>{$('#cwBox').hidden=false;$('#resBox').hidden=true;$('#tCW').classList.add('on');$('#tRes').classList.remove('on')});
+$('#tRes').addEventListener('click',()=>{$('#cwBox').hidden=true;$('#resBox').hidden=false;$('#tRes').classList.add('on');$('#tCW').classList.remove('on')});
+$('#rebuild').addEventListener('click',()=>{S.planStart=today();save();PLAN=buildPlan();renderAll();toast('Plan rebuilt from today')});
+
+/* settings */
+const openSet=()=>{$('#sName').value=S.name;$('#sExam').value=S.exam;$('#sHours').value=S.hours;$('#sWeights').innerHTML=S.subjects.map(s=>`<div class="wrow"><span><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${s.c};margin-right:8px"></i>${esc(s.name)}</span><input type="number" min="0" max="10" id="w-${s.id}" value="${s.w}" aria-label="${esc(s.name)} priority"></div>`).join('');try{$('#settings').showModal()}catch(e){$('#settings').setAttribute('open','')}};
+$('#openSettings').addEventListener('click',openSet);
+$('#sSave').addEventListener('click',()=>{S.name=$('#sName').value.trim()||S.name;if($('#sExam').value)S.exam=$('#sExam').value;S.hours=Math.max(1,Math.min(14,+$('#sHours').value||5));S.subjects.forEach(s=>{const v=+$('#w-'+s.id).value;s.w=Math.max(0,Math.min(10,isNaN(v)?s.w:v))});S.planStart=today();save();PLAN=buildPlan();renderAll();$('#settings').close();toast('Saved. Plan rebuilt.')});
+$('#sCopy').addEventListener('click',()=>{const j=JSON.stringify(S);navigator.clipboard?.writeText(j).then(()=>toast('Backup copied'),()=>{$('#sPaste').value=j;toast('Copy the text in the box')})});
+$('#sRestore').addEventListener('click',()=>{try{const o=JSON.parse($('#sPaste').value);if(!o.subjects)throw 0;S=o;fix();save();PLAN=buildPlan();renderAll();$('#settings').close();toast('Backup restored')}catch(e){toast('That backup could not be read')}});
+let resetArm=0;$('#sReset').addEventListener('click',e=>{if(!resetArm){resetArm=1;e.target.textContent='Tap again to confirm';setTimeout(()=>{resetArm=0;e.target.textContent='Reset everything'},3000);return}S=defaults();save();PLAN=buildPlan();renderAll();$('#settings').close();toast('Fresh start')});
+
+const boot=d=>{if(!stored&&d?.S){S=d.S;fix();PLAN=buildPlan()}renderAll();route();checkBadges()};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+setInterval(()=>{if(!TM)renderHeader()},60000);
+}
+</script>
+</body>
+</html>
