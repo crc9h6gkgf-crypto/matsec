@@ -101,6 +101,28 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:28px 22p
 .foot{text-align:center;color:var(--mute);font-size:13px;margin-top:26px}
 a{color:#fff}
 </style>
+<style>
+/* pro features */
+.pdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;flex:none}
+.prings{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.pring{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 8px;border-radius:20px;background:rgba(255,255,255,.08);border:1px solid transparent;transition:background .2s}
+.pring:hover,.pring:focus-visible{background:rgba(255,255,255,.18);border-color:var(--line)}
+.pring .nm{font-size:14px;font-weight:600;text-align:center;display:flex;align-items:center}
+.pbadges{display:flex;gap:6px;margin-top:14px;flex-wrap:wrap}
+.pb{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:18px;background:rgba(255,255,255,.08);filter:grayscale(1);opacity:.45}
+.pb.on{background:#fff;filter:none;opacity:1;box-shadow:0 6px 18px rgba(255,79,160,.45)}
+.pbgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.pbig{padding:14px 10px;border-radius:20px;background:rgba(255,255,255,.08);text-align:center;border:1px solid transparent}
+.pbig .e{font-size:34px;margin-bottom:6px}
+.pbig.on{background:rgba(255,255,255,.22);border-color:#fff}
+.chip.ok2{background:#fff;color:#b0105f}
+#fm{position:fixed;inset:0;z-index:90;overflow:auto;display:flex;padding:30px 20px;background:rgba(40,4,26,.72);-webkit-backdrop-filter:blur(34px) saturate(160%);backdrop-filter:blur(34px) saturate(160%);animation:rise .4s both}
+.fmin{margin:auto;text-align:center;width:min(640px,100%)}
+#ptoast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;z-index:120;background:#fff;color:#b0105f;font-weight:700;padding:13px 20px;border-radius:999px;box-shadow:0 12px 40px rgba(70,0,40,.35);transition:.35s;pointer-events:none;max-width:90vw;text-align:center}
+#ptoast.on{opacity:1;transform:translate(-50%,0)}
+#pfx{position:fixed;inset:0;pointer-events:none;z-index:130}
+@media (prefers-reduced-motion:reduce){#fm,.pring{animation:none;transition:none}}
+</style>
 </head>
 <body>
 <div class="bubbles" id="bubbles"></div>
@@ -202,7 +224,7 @@ function render(){
   $('#app').innerHTML = `
   <div class="top">
     <div><h2>${greet()}, ${NAME} 💗</h2><div class="date">${fmt(t)} · ${quote}</div></div>
-    <div class="acts"><button class="btn" data-a="say">🔊 Read my day</button><button class="btn" data-a="voices">🎙️ Voice</button><a class="btn" href="index.html" style="text-decoration:none">Command Centre →</a></div>
+    <div class="acts"><button class="btn" data-a="say">🔊 Read my day</button><button class="btn" data-a="voices">🎙️ Voice</button><button class="btn" data-a="fmopen">🎧 Focus mode</button><a class="btn" href="index.html" style="text-decoration:none">Command Centre →</a></div>
   </div>
   <div class="grid">
     <div class="card stat s3"><span class="em">⏳</span><div class="big">${Math.max(left,0)}</div><div class="lab">${left === 1 ? 'day' : 'days'} to mocks · ${fmt(mocks(S), {day:'numeric', month:'short'})}</div></div>
@@ -245,7 +267,7 @@ function render(){
         : `<div class="empty">No new keywords today. Use your memorisation slot to go over old ones.</div>`}
     </div>
 
-    ${extraCards(all, t)}
+    ${extraCards(all, t)}${proCards(all, t)}
     <div class="card s12">
       <h3><span class="ic">🎯</span>My subjects<span class="sub">tap a subject for its MATSEC learning objectives · sessions done · topics red / amber / green</span></h3>
       <div class="subs">${subs.map(s => `<div class="subj" data-a="los" data-k="${s.k}" style="cursor:pointer"><div class="nm"><span class="dot" style="width:10px;height:10px;border-radius:50%;background:${s.color}"></span>${esc(s.name)}</div>
@@ -799,6 +821,285 @@ document.addEventListener('click', e => {
   else { const r = S.wk[b.dataset.key] = S.wk[b.dataset.key] || {targets: {}, audit: {}}; r.targets = r.targets || {}; r.targets[id] = !r.targets[id]; }
   saveS(S); const y = scrollY; render(); scrollTo(0, y);
 });
+
+
+// ---------- PRO: progress rings, focus mode, reflection, rewards, command words, resources ----------
+const PRO_TITLES = ['Starter','Focused','Consistent','Scholar','Strategist','High achiever','Exam ready','Top of class','Grade 1 mindset','Legend'];
+const lvlAt = xp => { let L = 1; while (50*L*(L+1) <= xp) L++; return L; };
+const lvlBase = L => 50*(L-1)*L;
+const SKINS = [
+  {id:'pink', n:'Pink bubbles', L:1, sw:'linear-gradient(135deg,#ff5aa8,#7a0f4f)'},
+  {id:'sunset', n:'Sunset', L:3, sw:'linear-gradient(135deg,#ff8a5c,#a3124f)', img:'radial-gradient(900px 700px at 15% 0%,#ff8a5c 0%,transparent 60%),radial-gradient(900px 800px at 100% 30%,#ff2d8a 0%,transparent 60%),radial-gradient(1000px 900px at 30% 100%,#6a0f2e 0%,transparent 65%)', col:'#3a0a1e'},
+  {id:'lilac', n:'Lilac dream', L:5, sw:'linear-gradient(135deg,#c084fc,#4c1d95)', img:'radial-gradient(900px 700px at 15% 0%,#c084fc 0%,transparent 60%),radial-gradient(900px 800px at 100% 30%,#e879f9 0%,transparent 60%),radial-gradient(1000px 900px at 30% 100%,#4c1d95 0%,transparent 65%)', col:'#2a0f4a'},
+  {id:'midnight', n:'Midnight rose', L:7, sw:'linear-gradient(135deg,#ff4fa0,#120720)', img:'radial-gradient(900px 700px at 15% 0%,#7b2cbf 0%,transparent 60%),radial-gradient(900px 800px at 100% 30%,#ff4fa0 0%,transparent 55%),radial-gradient(1000px 900px at 30% 100%,#1b0a3a 0%,transparent 65%)', col:'#120720'},
+  {id:'gold', n:'Rose gold', L:9, sw:'linear-gradient(135deg,#f5b942,#d9467a)', img:'radial-gradient(900px 700px at 15% 0%,#f5b942 0%,transparent 60%),radial-gradient(900px 800px at 100% 30%,#d9467a 0%,transparent 60%),radial-gradient(1000px 900px at 30% 100%,#4a1a08 0%,transparent 65%)', col:'#2a0c14'}
+];
+function applySkin(){ const k = SKINS.find(s => s.id === loadP().skin); const b = document.body.style; if (k && k.img) { b.backgroundImage = k.img; b.backgroundColor = k.col; } else { b.backgroundImage = ''; b.backgroundColor = ''; } }
+
+function pStats(){
+  const S = loadS(), all = tasks(S), t = today(), P = loadP();
+  const doneAll = all.filter(x => x.done && x.subject !== 'review');
+  const focus = P.focus || [], focusMins = focus.reduce((a, f) => a + f.m, 0);
+  let g = 0, am = 0; for (const tp of D.topics) { const r = S.t[tp.id] && S.t[tp.id].rag; if (r === 'GREEN') g++; else if (r === 'AMBER') am++; }
+  const refl = Object.keys(S.eod || {}).length, known = Object.values(P.known || {}).filter(Boolean).length;
+  const mastered = (P.mistakes || []).filter(m => (m.n || 0) >= 2).length, st = streak(all, t);
+  const studyMins = doneAll.reduce((a, x) => a + (x.mins || 0), 0) + focusMins;
+  const xp = doneAll.length*20 + focusMins + refl*15 + g*10 + am*3 + known*2 + mastered*5;
+  return {S, all, t, P, doneAll, focus, focusMins, g, am, refl, known, mastered, st, studyMins, xp};
+}
+const BADGES = [
+  {id:'first', e:'🌱', n:'First step', d:'Finish your first session', t:x => x.doneAll.length >= 1},
+  {id:'deep', e:'🎧', n:'Deep work', d:'A 50+ min focus session', t:x => x.focus.some(f => f.m >= 50)},
+  {id:'s3', e:'🔥', n:'On a roll', d:'3-day streak', t:x => x.st >= 3},
+  {id:'s7', e:'💥', n:'Unstoppable', d:'7-day streak', t:x => x.st >= 7},
+  {id:'s14', e:'👑', n:'Iron will', d:'14-day streak', t:x => x.st >= 14},
+  {id:'h10', e:'⏰', n:'Ten hours', d:'10 hours studied', t:x => x.studyMins >= 600},
+  {id:'h50', e:'🏆', n:'Fifty hours', d:'50 hours studied', t:x => x.studyMins >= 3000},
+  {id:'s20', e:'📚', n:'Planner pro', d:'20 sessions done', t:x => x.doneAll.length >= 20},
+  {id:'refl5', e:'🌙', n:'Reflective', d:'5 day reflections', t:x => x.refl >= 5},
+  {id:'g10', e:'🟢', n:'Going green', d:'10 topics green', t:x => x.g >= 10},
+  {id:'words', e:'🧠', n:'Word wizard', d:'Know 50 keywords', t:x => x.known >= 50},
+  {id:'fix', e:'🔁', n:'Fixed it', d:'Master 5 mistakes', t:x => x.mastered >= 5},
+  {id:'econ', e:'📈', n:'Economist', d:'Economics 50% learned', t:x => { const tp = D.topics.filter(q => q.subject === 'econ'); return tp.length && tp.reduce((a, q) => { const r = (x.S.t[q.id] || {}).rag; return a + (r === 'GREEN' ? 1 : r === 'AMBER' ? .5 : 0); }, 0) / tp.length >= .5; }},
+  {id:'early', e:'🌅', n:'Early bird', d:'Focus before 9 am', t:x => x.focus.some(f => f.h < 9)}
+];
+
+function proToast(m){ let el = $('#ptoast'); if (!el) { el = document.createElement('div'); el.id = 'ptoast'; document.body.appendChild(el); } el.textContent = m; el.classList.add('on'); clearTimeout(proToast.t); proToast.t = setTimeout(() => el.classList.remove('on'), 3200); }
+function burst(){
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  let cv = $('#pfx'); if (!cv) { cv = document.createElement('canvas'); cv.id = 'pfx'; document.body.appendChild(cv); }
+  const x = cv.getContext('2d'); cv.width = innerWidth; cv.height = innerHeight;
+  const col = ['#fff','#ffd3e6','#ff4fa0','#ffe08a','#9ef0d0'];
+  const P = Array.from({length: 150}, () => ({x: innerWidth/2, y: innerHeight*.4, vx: (Math.random()-.5)*15, vy: -Math.random()*15-4, r: Math.random()*7+3, c: col[Math.floor(Math.random()*col.length)], a: Math.random()*6}));
+  let f = 0; const step = () => { x.clearRect(0, 0, cv.width, cv.height); for (const p of P) { p.x += p.vx; p.y += p.vy; p.vy += .45; p.a += .2; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.r/2, -p.r/4, p.r, p.r/2); x.restore(); } if (++f < 120) requestAnimationFrame(step); else x.clearRect(0, 0, cv.width, cv.height); }; step();
+}
+function checkRewards(X, L){
+  const P = loadP(); P.badges = P.badges || {}; let news = [];
+  for (const b of BADGES) if (!P.badges[b.id] && b.t(X)) { P.badges[b.id] = today(); news.push(b); }
+  const up = P.lvl && L > P.lvl; P.lvl = L; saveP(P);
+  if (up) setTimeout(() => { burst(); proToast(`🎉 Level ${L}: ${PRO_TITLES[Math.min(L-1, 9)]}!`); sayAny(`Level up! You are now level ${L}, ${PRO_TITLES[Math.min(L-1, 9)]}. Keep going, ${NAME}!`); }, 600);
+  else if (news.length) setTimeout(() => { burst(); proToast(`${news[0].e} Badge earned: ${news[0].n}`); }, 600);
+}
+
+function triRing(vals){
+  const sz = 180, sw = 16, cols = ['#fff', '#ffe08a', '#9ef0d0']; let h = `<svg viewBox="0 0 ${sz} ${sz}" style="width:170px;height:170px;flex:none">`;
+  vals.forEach((p, i) => { const r = sz/2 - sw/2 - i*(sw+5), C = 2*Math.PI*r, o = C*(1 - Math.max(0, Math.min(1, p)));
+    h += `<circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="${sw}"/><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="${cols[i]}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${o}" transform="rotate(-90 ${sz/2} ${sz/2})" style="transition:stroke-dashoffset 1.2s"/>`; });
+  return h + '</svg>';
+}
+const subCov = (S, k) => { const tp = D.topics.filter(q => q.subject === k); return tp.length ? tp.reduce((a, q) => { const r = (S.t[q.id] || {}).rag; return a + (r === 'GREEN' ? 1 : r === 'AMBER' ? .5 : 0); }, 0) / tp.length : 0; };
+
+let rDraft = {};
+function proCards(all, t){
+  applySkin();
+  const X = pStats(), P = X.P, S = X.S, L = lvlAt(X.xp), base = lvlBase(L), next = lvlBase(L+1);
+  checkRewards(X, L);
+  const list = onDate(all, t).filter(x => x.subject !== 'review'), dn = list.filter(x => x.done);
+  const fToday = X.focus.filter(f => f.d === t).reduce((a, f) => a + f.m, 0), minsToday = dn.reduce((a, x) => a + (x.mins || 0), 0) + fToday;
+  const goal = (P.goalH || 5) * 60;
+  let g = 0, am = 0; for (const tp of D.topics) { const r = S.t[tp.id] && S.t[tp.id].rag; if (r === 'GREEN') g++; else if (r === 'AMBER') am++; }
+  const cov = D.topics.length ? (g + am*.5) / D.topics.length : 0;
+  const order = ['econ','maths','phys','malt','elit','span','elang','graph','rel'].filter(k => D.subjects[k]).concat(Object.keys(D.subjects).filter(k => !['econ','maths','phys','malt','elit','span','elang','graph','rel'].includes(k)));
+  const R = S.eod[t] || {}, en = rDraft.e || R.rating, v = k => esc(rDraft[k] ?? R[k] ?? '');
+  const got = BADGES.filter(b => (P.badges || {})[b.id]);
+  return `
+  <div class="card s12">
+    <h3><span class="ic">💫</span>Progress rings<span class="sub">tap a subject for its learning objectives</span></h3>
+    <div class="flex" style="flex-wrap:wrap;gap:22px;margin-bottom:18px">${triRing([minsToday/goal, list.length ? dn.length/list.length : 0, cov])}
+      <div style="display:grid;gap:12px">
+        <div><div class="mute" style="font-size:13px"><span class="pdot" style="background:#fff"></span>Study time today</div><div style="font-size:24px;font-weight:700">${Math.floor(minsToday/60)}h ${minsToday%60}m <span class="mute" style="font-size:15px;font-weight:500">/ ${P.goalH || 5}h</span></div></div>
+        <div><div class="mute" style="font-size:13px"><span class="pdot" style="background:#ffe08a"></span>Sessions today</div><div style="font-size:24px;font-weight:700">${dn.length} / ${list.length}</div></div>
+        <div><div class="mute" style="font-size:13px"><span class="pdot" style="background:#9ef0d0"></span>Syllabus learned</div><div style="font-size:24px;font-weight:700">${Math.round(cov*100)}%</div></div>
+      </div></div>
+    <div class="prings">${order.map(k => { const p = subCov(S, k); return `<button class="pring" data-a="los" data-k="${k}">${ringSVG(p, 84, Math.round(p*100) + '%')}<span class="nm"><span class="pdot" style="background:${D.subjects[k].color}"></span>${esc(D.subjects[k].name)}</span></button>`; }).join('')}</div>
+  </div>
+
+  <div class="card s4">
+    <h3><span class="ic">🎧</span>Focus mode<span class="sub">full screen</span></h3>
+    <p class="mute" style="margin:0 0 14px;font-size:15px">A big timer, nothing else on screen. Breaks are built in and every minute earns XP.</p>
+    <div class="flex" style="gap:18px"><div><div style="font-size:30px;font-weight:700">${Math.floor(fToday/60)}h ${fToday%60}m</div><div class="mute" style="font-size:13px">focused today</div></div><div><div style="font-size:30px;font-weight:700">${X.focus.length}</div><div class="mute" style="font-size:13px">sessions</div></div></div>
+    <button class="btn pri" style="width:100%;margin-top:16px" data-a="fmopen">🎧 Start focus mode</button>
+  </div>
+
+  <div class="card s4">
+    <h3><span class="ic">🏆</span>Rewards<span class="sub">${X.xp} XP</span></h3>
+    <div class="flex">${ringSVG((X.xp - base)/(next - base), 96, 'Lv ' + L)}<div style="flex:1"><div style="font-size:22px;font-weight:700">${PRO_TITLES[Math.min(L-1, 9)]}</div><div class="bar" style="margin:8px 0 6px"><b style="width:${Math.round((X.xp - base)/(next - base)*100)}%"></b></div><div class="mute" style="font-size:13px">${next - X.xp} XP to level ${L+1}</div></div></div>
+    <div class="pbadges">${BADGES.slice(0, 7).map(b => `<span class="pb ${(P.badges || {})[b.id] ? 'on' : ''}" title="${esc(b.n)}">${b.e}</span>`).join('')}</div>
+    <button class="btn" style="width:100%;margin-top:12px" data-a="rwopen">See badges and themes · ${got.length}/${BADGES.length}</button>
+  </div>
+
+  <div class="card s4">
+    <h3><span class="ic">🗣️</span>Command words<span class="sub">what the question wants</span></h3>
+    <p class="mute" style="margin:0 0 12px;font-size:15px">The instruction word in a question tells you how to answer. Get it wrong and you lose marks even if you know the topic.</p>
+    <div class="chips">${['Explain','Evaluate','Describe','Calculate','Compare','Define'].map(w => `<button class="chip" data-a="cwopen" data-q="${w}">${w}</button>`).join('')}</div>
+    <button class="btn" style="width:100%;margin-top:14px" data-a="cwopen" data-q="">📖 Open the full guide</button>
+  </div>
+
+  <div class="card s8">
+    <h3><span class="ic">🌙</span>End of day reflection<span class="sub">${S.eod[t] ? 'saved ✓ · tap Save to update' : '+15 XP'}</span></h3>
+    <div class="mute" style="font-size:14px;margin-bottom:6px">How was my energy today?</div>
+    <div class="seg" style="margin:0 0 12px;flex-wrap:wrap">${['😴 Drained','😕 Low','🙂 Okay','😊 Good','🤩 Great'].map((n, i) => `<button class="${+en === i+1 ? 'on' : ''}" data-a="rfe" data-v="${i+1}">${n}</button>`).join('')}</div>
+    <textarea class="fin rfin" id="rf-did" placeholder="What did I finish today?" style="min-height:64px">${v('did')}</textarea>
+    <textarea class="fin rfin" id="rf-hard" placeholder="What was hard or confusing?" style="min-height:64px">${v('hard')}</textarea>
+    <input class="fin rfin" id="rf-next" placeholder="First thing I'll do tomorrow" value="${v('next')}">
+    <div class="acts"><button class="btn pri" data-a="rfsave">💾 Save reflection</button>${Object.keys(S.eod).length ? `<button class="btn" data-a="rfhist">📔 My journal (${Object.keys(S.eod).length})</button>` : ''}</div>
+  </div>
+
+  <div class="card s4">
+    <h3><span class="ic">🎬</span>Learning resources<span class="sub">videos + notes</span></h3>
+    <p class="mute" style="margin:0 0 12px;font-size:15px">Pick a subject for the best channels and a video for every topic in your syllabus.</p>
+    <div class="chips">${order.map(k => `<button class="chip" data-a="resopen" data-k="${k}"><span class="pdot" style="background:${D.subjects[k].color}"></span>${esc(D.subjects[k].name)}</button>`).join('')}</div>
+  </div>`;
+}
+
+// ----- rewards panel
+function rewardsPanel(){
+  const X = pStats(), P = X.P, L = lvlAt(X.xp);
+  overlay(`<h3><span class="ic">🏆</span>Badges and themes<button class="btn" style="margin-left:auto;padding:8px 16px" data-a="ovclose">Close</button></h3>
+    <p class="mute" style="margin:0 0 14px;font-size:14px">XP: 20 per session done · 1 per focus minute · 15 per reflection · 10 per green topic · 3 per amber topic · 2 per keyword known · 5 per mistake mastered</p>
+    <div class="pbgrid">${BADGES.map(b => { const on = (P.badges || {})[b.id]; return `<div class="pbig ${on ? 'on' : ''}"><div class="e">${on ? b.e : '🔒'}</div><b>${esc(b.n)}</b><div class="mute" style="font-size:12px">${esc(b.d)}</div></div>`; }).join('')}</div>
+    <h3 style="margin-top:22px"><span class="ic">🎨</span>Themes<span class="sub">unlock by levelling up</span></h3>
+    <div class="pbgrid">${SKINS.map(k => `<button class="pbig ${(P.skin || 'pink') === k.id ? 'on' : ''}" data-a="skin" data-k="${k.id}" ${L < k.L ? 'disabled style="opacity:.45"' : ''}><div style="height:54px;border-radius:14px;background:${k.sw};margin-bottom:8px"></div><b>${esc(k.n)}</b><div class="mute" style="font-size:12px">${L < k.L ? '🔒 Level ' + k.L : (P.skin || 'pink') === k.id ? 'In use ✓' : 'Tap to use'}</div></button>`).join('')}</div>
+    <h3 style="margin-top:22px"><span class="ic">🎯</span>Daily study goal</h3>
+    <div class="seg" style="flex-wrap:wrap">${[3,4,5,6,8].map(h => `<button class="${(P.goalH || 5) === h ? 'on' : ''}" data-a="goal" data-v="${h}">${h} hours</button>`).join('')}</div>`);
+}
+
+// ----- reflection journal
+function journal(){
+  const S = loadS(), rs = Object.entries(S.eod).sort((a, b) => b[0].localeCompare(a[0]));
+  overlay(`<h3><span class="ic">📔</span>My journal<button class="btn" style="margin-left:auto;padding:8px 16px" data-a="ovclose">Close</button></h3>
+    ${rs.map(([d, r]) => `<div class="sess" style="display:block"><div class="nm">${esc(fmt(d, {weekday:'long', day:'numeric', month:'short'}))}${r.rating ? ` <span class="mute" style="font-weight:500;font-size:13px">· energy ${esc(r.rating)}/5</span>` : ''}</div>
+      ${r.did ? `<div class="tp" style="color:#fff">✅ ${esc(r.did)}</div>` : ''}${r.hard ? `<div class="tp">🤔 ${esc(r.hard)}</div>` : ''}${r.next ? `<div class="tp">➡️ ${esc(r.next)}</div>` : ''}${!r.did && !r.hard && r.text ? `<div class="tp">${esc(r.text)}</div>` : ''}</div>`).join('')}`);
+}
+
+// ----- command words
+const CW = [
+ ['State','Give a short fact. No explanation needed.','One word or one sentence. Don\'t waste time explaining.','1 mark'],
+ ['Name / Identify','Pick out or name something.','Be precise. One clear answer.','1 mark'],
+ ['Define','Give the exact meaning of a term.','Use the textbook definition with its keywords. In physics, add units.','1–2 marks'],
+ ['List','Give a number of points, no detail.','Short points. Give exactly as many as asked.','1 per point'],
+ ['Outline','Give the main points briefly.','A few short sentences. Less detail than describe.','2–3 marks'],
+ ['Describe','Say what something is like or what happens.','Give features or steps in order. You don\'t need to say why.','2–4 marks'],
+ ['Explain','Say why or how something happens, with reasons.','Point → because… → which leads to… Every link in the chain earns a mark.','3–6 marks'],
+ ['Account for','Give the reasons for something.','Like explain, but focus on the causes.','2–4 marks'],
+ ['Calculate','Work out a number.','Formula → substitute → working → answer with units.','2–4 marks'],
+ ['Determine / Find','Get an answer from data or working.','Show the method clearly, even if it seems obvious.','2–3 marks'],
+ ['Estimate','Give an approximate value.','Round sensibly and show the quick method.','1–2 marks'],
+ ['Show that','Prove a given answer is right.','Every step written out. Your last line must match the given value.','2–4 marks'],
+ ['Sketch','Draw a rough diagram or graph.','Right shape, labelled axes, key points. No scale needed.','2–3 marks'],
+ ['Draw / Construct','Make an accurate diagram.','Ruler and compasses, keep construction lines, label everything.','2–4 marks'],
+ ['Label','Name parts of a diagram.','Clear lines pointing exactly to the part.','1 per label'],
+ ['Compare','Give similarities and differences.','Talk about both every time. Use whereas, similarly, however.','3–6 marks'],
+ ['Contrast','Give the differences only.','Point-by-point differences with whereas.','2–4 marks'],
+ ['Suggest','Apply what you know to a new situation.','Several answers can be right. Give a sensible one with a reason.','1–3 marks'],
+ ['Predict','Say what will happen.','The outcome, then a short reason.','1–2 marks'],
+ ['Deduce','Reach a conclusion from information given.','Quote the data you used, then state your conclusion.','2–3 marks'],
+ ['Analyse','Break it down and show how the parts connect.','Chains of reasoning. In Literature: quote → technique → effect on the reader.','4–8 marks'],
+ ['Discuss','Explore an issue from different sides.','For and against with examples, then a short conclusion.','6–10 marks'],
+ ['Evaluate','Judge how good or important something is.','Both sides, then a clear judgement: "it depends on… because…". The judgement is where top marks are.','6–12 marks'],
+ ['Assess','Weigh up how significant something is.','Like evaluate: evidence on both sides, then a verdict.','6–10 marks'],
+ ['To what extent','Judge how far you agree.','State your position (largely, partly), argue both sides, end with a reasoned verdict.','8–15 marks'],
+ ['Justify','Give reasons that support an answer.','Back up every claim with evidence or data.','2–4 marks'],
+ ['Comment on','Give an informed opinion.','Make a point and support it. Don\'t just describe.','2–4 marks'],
+ ['Explore (Literature)','Look at different interpretations.','Several readings of a quote or theme, with context and the writer\'s methods.','10+ marks']
+];
+const cwRows = q => { q = (q || '').toLowerCase(); const r = CW.filter(c => !q || c.join(' ').toLowerCase().includes(q)); return r.length ? r.map(([w, m, h, l], i) => `<div class="sess" style="display:block"><div class="flex" style="justify-content:space-between"><div class="nm" style="font-size:19px">${w}</div><div class="flex" style="gap:8px"><span class="mute" style="font-size:12px">${l}</span><button class="chip" style="padding:6px 10px" data-a="cwsay" data-i="${CW.indexOf(CW.find(c => c[0] === w))}" aria-label="Hear ${w}">🔊</button></div></div><div style="margin:4px 0 6px">${m}</div><div class="tp"><b style="color:#fff">How to answer:</b> ${h}</div></div>`).join('') : '<div class="empty">No match.</div>'; };
+function cwPanel(q){
+  overlay(`<h3><span class="ic">🗣️</span>Command words<button class="btn" style="margin-left:auto;padding:8px 16px" data-a="ovclose">Close</button></h3>
+    <input class="fin" id="cw-q" placeholder="Search, e.g. evaluate" value="${esc(q || '')}" aria-label="Search command words">
+    <div id="cw-list">${cwRows(q)}</div>`);
+}
+document.addEventListener('input', e => { if (e.target.id === 'cw-q') $('#cw-list').innerHTML = cwRows(e.target.value); if (e.target.classList.contains('rfin')) rDraft[e.target.id.slice(3)] = e.target.value; });
+
+// ----- resources
+const yt = q => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q);
+const RES = {
+  _: [['MATSEC past papers', 'https://www.um.edu.mt/matsec/past/secondaryeducationcertificatesec/', 'Official'], ['Save My Exams (IGCSE notes)', 'https://www.savemyexams.com/igcse/', 'Notes'], ['Physics & Maths Tutor', 'https://www.physicsandmathstutor.com/', 'Past papers'], ['BBC Bitesize', 'https://www.bbc.co.uk/bitesize', 'Notes']],
+  econ: [['EconplusDal', 'https://www.youtube.com/@EconplusDal', 'YouTube'], ['tutor2u Economics', 'https://www.tutor2u.net/economics', 'Notes'], ['IGCSE economics full revision', yt('igcse economics full revision'), 'YouTube']],
+  maths: [['Corbettmaths', 'https://corbettmaths.com/', 'Videos + worksheets'], ['Maths Genie', 'https://www.mathsgenie.co.uk/', 'Videos + questions'], ['Cognito', 'https://www.youtube.com/@Cognitoedu', 'YouTube']],
+  phys: [['Cognito', 'https://www.youtube.com/@Cognitoedu', 'YouTube'], ['Free Science Lessons', 'https://www.youtube.com/@Freesciencelessons', 'YouTube'], ['IGCSE physics full revision', yt('igcse physics full revision'), 'YouTube']],
+  elit: [['Mr Bruff', 'https://www.youtube.com/@mrbruff', 'YouTube'], ['SparkNotes: Macbeth', 'https://www.sparknotes.com/shakespeare/macbeth/', 'Notes'], ['Boy in the Striped Pyjamas analysis', yt('boy in the striped pyjamas analysis gcse'), 'YouTube']],
+  elang: [['Mr Bruff', 'https://www.youtube.com/@mrbruff', 'YouTube'], ['Essay writing for top grades', yt('gcse english language essay writing grade 9'), 'YouTube']],
+  span: [['SpanishDict (conjugations)', 'https://www.spanishdict.com/', 'Tool'], ['Conjuguemos (verb practice)', 'https://conjuguemos.com/', 'Practice'], ['GCSE Spanish revision', yt('gcse spanish revision'), 'YouTube']],
+  malt: [['Malti SEC reviżjoni', yt('Malti SEC reviżjoni'), 'YouTube'], ['Grammatika Maltija', yt('grammatika Maltija'), 'YouTube']],
+  graph: [['Orthographic projection', yt('orthographic projection tutorial'), 'YouTube'], ['Isometric drawing', yt('isometric drawing tutorial'), 'YouTube']],
+  rel: [['Religious studies revision', yt('catholic religious studies revision'), 'YouTube']]
+};
+const RQ = {econ:'igcse economics', maths:'igcse maths', phys:'igcse physics', elit:'gcse english literature', elang:'gcse english language', span:'gcse spanish', malt:'Malti', graph:'technical drawing', rel:'religious studies'};
+function resPanel(k){
+  const tps = D.topics.filter(q => q.subject === k), links = (RES[k] || []).concat(RES._);
+  overlay(`<h3><span class="ic">🎬</span>${esc(D.subjects[k].name)} resources<button class="btn" style="margin-left:auto;padding:8px 16px" data-a="ovclose">Close</button></h3>
+    <p class="mute" style="margin:0 0 12px;font-size:14px">IGCSE material overlaps a lot with SEC, but always check it against your MATSEC objectives.</p>
+    ${links.map(([n, u, kd]) => `<a class="sess" style="text-decoration:none;color:#fff" href="${esc(u)}" target="_blank" rel="noopener"><div class="bd"><div class="nm">${esc(n)}</div><div class="tp">${esc(kd)}</div></div><span>↗</span></a>`).join('')}
+    <h3 style="margin-top:18px"><span class="ic">▶︎</span>A video for every topic</h3>
+    ${tps.map(tp => { const r = (loadS().t[tp.id] || {}).rag; return `<a class="sess" style="text-decoration:none;color:#fff" href="${esc(yt(tp.sub + ' ' + (RQ[k] || '') + ' revision'))}" target="_blank" rel="noopener"><span>${r === 'GREEN' ? '🟢' : r === 'AMBER' ? '🟠' : '🔴'}</span><div class="bd"><div class="nm" style="font-size:15px">${esc(tp.sub)}</div><div class="tp">${esc(tp.lo)} · ${esc(tp.topic)}</div></div><span>▶︎</span></a>`; }).join('')}`);
+}
+
+// ----- full-screen focus mode
+let FM = {len: 25, brk: 5, sub: null, phase: null, end: 0, paused: 0, dur: 0, iv: null}, wl = null;
+function fmShow(){
+  let o = $('#fm'); if (!o) { o = document.createElement('div'); o.id = 'fm'; document.body.appendChild(o); }
+  const subs = Object.keys(D.subjects), run = !!FM.phase;
+  if (!FM.sub) { const nx = onDate(tasks(loadS()), today()).find(x => !x.done && D.subjects[x.subject]); FM.sub = nx ? nx.subject : subs[0]; }
+  const left = run ? (FM.paused || Math.max(0, FM.end - Date.now())) : FM.len*60000, tot = run ? FM.dur*60000 : FM.len*60000, r = 130, C = 2*Math.PI*r;
+  o.innerHTML = `<div class="fmin">
+    <div class="mute" style="font-weight:700;letter-spacing:.08em;font-size:14px">${FM.phase === 'break' ? '☕ BREAK' : run ? '🎧 FOCUS' : 'FOCUS MODE'}</div>
+    <h2 style="margin:6px 0 4px;font-size:30px">${FM.phase === 'break' ? 'Stand up, drink water, stretch' : esc(D.subjects[FM.sub]?.name || '')}</h2>
+    <div style="position:relative;width:min(300px,74vw);aspect-ratio:1;margin:18px auto"><svg viewBox="0 0 300 300" style="width:100%;height:100%"><circle cx="150" cy="150" r="${r}" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="16"/><circle id="fm-arc" cx="150" cy="150" r="${r}" fill="none" stroke="${FM.phase === 'break' ? '#9ef0d0' : '#fff'}" stroke-width="16" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1 - left/tot)}" transform="rotate(-90 150 150)"/></svg>
+      <div id="fm-t" style="position:absolute;inset:0;display:grid;place-items:center;font:700 clamp(54px,15vw,76px) ui-rounded,system-ui;font-variant-numeric:tabular-nums">${String(Math.floor(left/60000)).padStart(2,'0')}:${String(Math.floor(left/1000)%60).padStart(2,'0')}</div></div>
+    ${run ? `<div class="acts" style="justify-content:center"><button class="btn" data-a="fmpause">${FM.paused ? '▶︎ Resume' : '⏸ Pause'}</button><button class="btn" data-a="fmend">${FM.phase === 'break' ? 'Skip break' : '⏹ End early'}</button></div>
+      <p class="mute" style="margin-top:16px">Phone face down. Notes open. You've got this 💗</p>`
+    : `<div class="chips" style="justify-content:center;margin-bottom:12px">${subs.map(k => `<button class="chip ${FM.sub === k ? 'ok2' : ''}" data-a="fmsub" data-k="${k}">${esc(D.subjects[k].name)}</button>`).join('')}</div>
+      <div class="seg" style="justify-content:center;flex-wrap:wrap">${[25,45,60,90].map(v => `<button class="${FM.len === v ? 'on' : ''}" data-a="fmlen" data-v="${v}">${v} min</button>`).join('')}</div>
+      <div class="seg" style="justify-content:center;flex-wrap:wrap">Break: ${[5,10,15].map(v => `<button class="${FM.brk === v ? 'on' : ''}" data-a="fmbrk" data-v="${v}">${v} min</button>`).join('')}</div>
+      <div class="acts" style="justify-content:center;margin-top:18px"><button class="btn pri" data-a="fmstart" style="font-size:19px;padding:16px 34px">▶︎ Start</button><button class="btn" data-a="fmclose">Close</button></div>`}
+  </div>`;
+}
+function fmTick(){
+  const left = FM.paused || Math.max(0, FM.end - Date.now()), el = $('#fm-t'), arc = $('#fm-arc');
+  if (el) el.textContent = `${String(Math.floor(left/60000)).padStart(2,'0')}:${String(Math.floor(left/1000)%60).padStart(2,'0')}`;
+  if (arc) { const C = +arc.getAttribute('stroke-dasharray'); arc.setAttribute('stroke-dashoffset', C*(1 - left/(FM.dur*60000))); }
+  if (!left && !FM.paused) fmDone(true);
+}
+function fmLog(m){ if (m < 1) return; const P = loadP(); P.focus = P.focus || []; P.focus.push({d: today(), s: FM.sub, m, h: new Date().getHours()}); saveP(P); }
+function fmDone(full){
+  clearInterval(FM.iv);
+  if (FM.phase === 'focus') {
+    const m = full ? FM.dur : Math.floor((FM.dur*60000 - (FM.paused || Math.max(0, FM.end - Date.now())))/60000); fmLog(m);
+    if (full) { try { navigator.vibrate && navigator.vibrate([300,150,300]); } catch(e) {} burst(); sayAny(`Time is up! ${m} minutes of ${D.subjects[FM.sub].name}. Amazing focus, ${NAME}. Take a ${FM.brk} minute break.`);
+      Object.assign(FM, {phase: 'break', dur: FM.brk, end: Date.now() + FM.brk*60000, paused: 0}); FM.iv = setInterval(fmTick, 250); fmShow(); render(); return; }
+    else if (m) proToast(`+${m} XP · ${m} min logged`);
+  } else if (full) sayAny('Break is over. Ready for the next one?');
+  FM.phase = null; fmShow(); render();
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
+  if (a === 'fmopen') { fmShow(); }
+  else if (a === 'fmsub') { FM.sub = b.dataset.k; fmShow(); }
+  else if (a === 'fmlen') { FM.len = +b.dataset.v; fmShow(); }
+  else if (a === 'fmbrk') { FM.brk = +b.dataset.v; fmShow(); }
+  else if (a === 'fmstart') { Object.assign(FM, {phase: 'focus', dur: FM.len, end: Date.now() + FM.len*60000, paused: 0}); clearInterval(FM.iv); FM.iv = setInterval(fmTick, 250); fmShow();
+    try { document.documentElement.requestFullscreen?.().catch(() => {}); } catch(e) {} try { navigator.wakeLock?.request('screen').then(l => wl = l).catch(() => {}); } catch(e) {}
+    sayAny(`Focus mode on. ${FM.len} minutes of ${D.subjects[FM.sub].name}. Let's go!`); }
+  else if (a === 'fmpause') { if (FM.paused) { FM.end = Date.now() + FM.paused; FM.paused = 0; } else FM.paused = Math.max(1, FM.end - Date.now()); fmShow(); }
+  else if (a === 'fmend') fmDone(false);
+  else if (a === 'fmclose') { clearInterval(FM.iv); FM.phase = null; const o = $('#fm'); if (o) o.remove(); try { document.fullscreenElement && document.exitFullscreen(); } catch(e) {} try { wl && wl.release(); } catch(e) {} }
+  else if (a === 'rfe') { rDraft.e = +b.dataset.v; for (const x of b.parentNode.children) x.classList.toggle('on', x === b); }
+  else if (a === 'rfsave') {
+    const S = loadS(), t = today(), prev = S.eod[t] || {}, did = $('#rf-did').value.trim(), hard = $('#rf-hard').value.trim(), next = $('#rf-next').value.trim();
+    const rating = rDraft.e || prev.rating || '';
+    S.eod[t] = Object.assign({}, prev, {rating: String(rating), did, hard, next, text: [did && 'Finished: ' + did, hard && 'Hard: ' + hard, next && 'Tomorrow: ' + next].filter(Boolean).join('\n')});
+    saveS(S); rDraft = {}; proToast(prev.did || prev.text ? 'Reflection updated 🌙' : '+15 XP · reflection saved 🌙');
+    sayAny(`Saved. Well done today, ${NAME}.` + (next ? ` Tomorrow, start with ${next}.` : '') + ' Sleep well!'); const y = scrollY; render(); scrollTo(0, y); }
+  else if (a === 'rfhist') journal();
+  else if (a === 'rwopen') rewardsPanel();
+  else if (a === 'skin') { const P = loadP(); P.skin = b.dataset.k; saveP(P); applySkin(); rewardsPanel(); }
+  else if (a === 'goal') { const P = loadP(); P.goalH = +b.dataset.v; saveP(P); rewardsPanel(); }
+  else if (a === 'cwopen') cwPanel(b.dataset.q);
+  else if (a === 'cwsay') { const c = CW[+b.dataset.i]; if (c) sayAny(`${c[0]}. ${c[1]} How to answer: ${c[2]}`); }
+  else if (a === 'resopen') resPanel(b.dataset.k);
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden && FM.phase) fmTick(); });
 
 bubbles();
 fetch('data.json').then(r => r.json()).then(d => { D = d; render(); intro(); fetch('syllabus.json').then(r => r.json()).then(y => { SY = y; render(); }).catch(() => {}); }).catch(() => { $('#i-sub').textContent = 'Could not load your plan. Check your internet once, then reopen.'; });
