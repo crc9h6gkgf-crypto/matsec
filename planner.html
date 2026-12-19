@@ -286,17 +286,28 @@ function dayScript(list, left, done, n, open){
   s += done ? `You have done ${done} of ${n} sessions. ` : `Today you have ${open.length} ${open.length === 1 ? 'session' : 'sessions'}. `;
   return s + open.map(x => `At ${t12(x.start)}, ${sname(x.subject)}: ${x.title}.`).join(' ') + " Let's go!";
 }
-const audioCache = new Map();
-async function cloneSpeak(text, quiet){
+// audio is made ahead of time (while the welcome screen shows), so a tap plays it at once
+const audioCache = new Map(), audioReady = new Map();
+function elAudio(text){
   const E = elCfg();
-  try {
-    let url = audioCache.get(text);
-    if (!url) {
-      const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(E.voice)}?output_format=mp3_44100_64`, {method: 'POST', headers: {'xi-api-key': E.key, 'Content-Type': 'application/json', 'Accept': 'audio/mpeg'}, body: JSON.stringify({text, model_id: 'eleven_multilingual_v2'})});
+  if (!(E.key && E.voice)) return null;
+  if (audioCache.has(text)) return audioCache.get(text);
+  const p = fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(E.voice)}?output_format=mp3_44100_64`, {method: 'POST', headers: {'xi-api-key': E.key, 'Content-Type': 'application/json', 'Accept': 'audio/mpeg'}, body: JSON.stringify({text, model_id: 'eleven_flash_v2_5'})})
+    .then(async r => {
       if (!r.ok) throw new Error(r.status === 401 ? 'The API key is wrong.' : r.status === 404 ? 'The Voice ID is wrong.' : r.status === 402 || r.status === 429 ? 'You are out of ElevenLabs credits for now.' : 'ElevenLabs said error ' + r.status + '.');
-      url = URL.createObjectURL(await r.blob()); audioCache.set(text, url);
-    }
-    await new Audio(url).play();
+      const url = URL.createObjectURL(await r.blob()); audioReady.set(text, url); return url;
+    });
+  p.catch(() => audioCache.delete(text));
+  audioCache.set(text, p);
+  return p;
+}
+const prepVoice = () => { try { const p = elAudio(fullScript()); if (p) p.catch(() => {}); } catch(e) {} };
+async function cloneSpeak(text, quiet){
+  const au = new Audio(); // made inside the tap so the iPad allows the sound
+  try {
+    if (audioReady.has(text)) { au.src = audioReady.get(text); await au.play(); return; } // ready: plays instantly
+    au.src = await elAudio(text);
+    await au.play();
   } catch(e) {
     if (!quiet) alert('Your own voice did not work: ' + (e.message || 'no connection') + ' Using the iPad voice instead.');
     sayLine(text);
@@ -392,6 +403,7 @@ function bubbles(){
 }
 
 function intro(){
+  prepVoice();
   const {left, n, done} = dayInfo(), el = $('#intro');
   if (new Date().getHours() >= 20) { const tm = firstTomorrow(); $('#i-hi').innerHTML = `${greet()},<br><span>${NAME}</span>`; $('#i-sub').textContent = (n ? `You did ${done} of ${n} today` : 'Rest day today') + (tm ? ` · tomorrow ${t12(tm.start)} ${sname(tm.subject)}` : ''); el.classList.remove('out'); clearTimeout(intro.t); intro.t = setTimeout(() => el.classList.add('out'), 30000); return; }
   $('#i-hi').innerHTML = `${greet()},<br><span>${NAME}</span>`;
